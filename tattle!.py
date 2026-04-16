@@ -8,14 +8,11 @@ import time
 import zmq
 import zmq.asyncio
 import asyncio
-from asyncio import WindowsSelectorEventLoopPolicy
 
 signal.signal(signal.SIGINT, signal.SIG_DFL)    
-asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())
-
 context = zmq.asyncio.Context()
 
-subscriptions = ["10.53.61.251", "10.53.61.125"]
+subscriptions = ["10.53.61.103", "10.53.61.125"]
 rcv_sockets = []
 
 for sub in subscriptions:
@@ -32,13 +29,13 @@ snd_socket.bind("tcp://*:5555")
 async def receive_message(socket):
     while True:
         message = await socket.recv_string()
-        print ("Length of message: " + len(message))
+        print ("Length of message: " + str(len(message)))
         print ("\nUser said: " + message)
         
 async def send_messages():
     while True:
         message = await asyncio.to_thread(input, "> ")
-        print ("Length of message: " + len(message))
+        print ("Length of message: " + str(len(message)))
         await snd_socket.send_string(message)
 
 async def main():
