@@ -2,7 +2,7 @@
 #   Hello World server in Python
 #   Binds REP socket to tcp://*:5555
 #   Expects b"Hello" from client, replies with b"World"
-#
+
 import signal
 import time
 import zmq
@@ -13,17 +13,24 @@ signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 context = zmq.asyncio.Context()
 
-rcv_socket = context.socket(zmq.SUB)
-rcv_socket.setsockopt_string(zmq.SUBSCRIBE, "")
-rcv_socket.connect("tcp://10.241.193.216:5555")
+subscriptions = ["", ""]
+rcv_sockets = []
 
+for sub in subscriptions:
+    # Socket for Subscriber
+    rcv_socket = context.socket(zmq.SUB)
+    rcv_socket.setsockopt_string(zmq.SUBSCRIBE, "")
+    rcv_socket.connect(f"tcp://{ sub }:5555")
+    rcv_sockets.append(rcv_socket)
+
+# Socket for Publisher
 snd_socket = context.socket(zmq.PUB)
 snd_socket.bind("tcp://*:5555")
 
-async def receive_messages():
+async def receive_message(socket):
     while True:
-        message = await rcv_socket.recv_string()
-        print ("User said: " + message)
+        message = await socket.recv_string()
+        print ("\nUser said: " + message)
         
 async def send_messages():
     while True:
@@ -32,10 +39,14 @@ async def send_messages():
 
 async def main():
     await asyncio.gather(
-        receive_messages(),
-        send_messages()
+        send_messages(),
+        receive_messages()
     )
-    
+
+async def receive_messages():
+    for socket in rcv_sockets:
+        receive_message(socket),
+
 asyncio.run(main())
 
 # while True:
