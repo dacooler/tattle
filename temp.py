@@ -43,6 +43,7 @@ async def receive_message(sock):
 async def connect_to_peer(ip, port):
     endpoint = f"tcp://{ip}:{port}"
 
+    # avoid connecting to self or reconnecting to the same endpoint
     if ip == MY_IP or endpoint in connected_endpoints:
         return
 
@@ -67,14 +68,18 @@ async def send_messages():
 
 
 class PeerListener:
-    def __init__(self, loop):
-        self.loop = loop
+    def __init__(self, aiozc):
+        self.aiozc = aiozc
 
     def add_service(self, zc, service_type, name):
+        # schedule async lookup of the service info
+        asyncio.create_task(self._add_service_async(service_type, name))
+
+    async def _add_service_async(self, service_type, name):
         if name == MY_SERVICE_NAME:
             return
 
-        info = zc.get_service_info(service_type, name)
+        info = await self.aiozc.async_get_service_info(service_type, name)
         if not info:
             return
 
@@ -85,9 +90,7 @@ class PeerListener:
         ip = addresses[0]
         port = info.port
 
-        self.loop.call_soon_threadsafe(
-            lambda: asyncio.create_task(connect_to_peer(ip, port))
-        )
+        await connect_to_peer(ip, port)
 
     def update_service(self, zc, service_type, name):
         pass
@@ -97,8 +100,6 @@ class PeerListener:
 
 
 async def main():
-    loop = asyncio.get_running_loop()
-
     aiozc = AsyncZeroconf()
 
     info = ServiceInfo(
@@ -112,7 +113,7 @@ async def main():
 
     await aiozc.async_register_service(info)
 
-    listener = PeerListener(loop)
+    listener = PeerListener(aiozc)
     browser = AsyncServiceBrowser(aiozc.zeroconf, SERVICE_TYPE, listener)
 
     try:
