@@ -1,0 +1,131 @@
+import signal
+import socket
+import asyncio
+import zmq
+import zmq.asyncio
+
+from zeroconf import ServiceInfo
+from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
+
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+
+SERVICE_TYPE = "_p2pchat._tcp.local."
+CHAT_PORT = 5555
+USERNAME = "alice"   # change this for each peer
+
+context = zmq.asyncio.Context()
+snd_socket = context.socket(zmq.PUB)
+snd_socket.bind(f"tcp://*:{CHAT_PORT}")
+
+rcv_sockets = []
+connected_endpoints = set()
+
+
+def get_local_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    finally:
+        s.close()
+
+
+MY_IP = get_local_ip()
+MY_SERVICE_NAME = f"{USERNAME}.{SERVICE_TYPE}"
+
+
+async def receive_message(sock):
+    while True:
+        msg = await sock.recv_string()
+        print(f"\n[RECV] {msg}")
+
+
+async def connect_to_peer(ip, port):
+    endpoint = f"tcp://{ip}:{port}"
+
+    if ip == MY_IP or endpoint in connected_endpoints:
+        return
+
+    sock = context.socket(zmq.SUB)
+    sock.setsockopt_string(zmq.SUBSCRIBE, "")
+    sock.connect(endpoint)
+
+    connected_endpoints.add(endpoint)
+    rcv_sockets.append(sock)
+
+    print(f"Connected to {endpoint}")
+    asyncio.create_task(receive_message(sock))
+
+
+async def send_messages():
+    # helps reduce PUB/SUB startup message loss
+    await asyncio.sleep(0.5)
+
+    while True:
+        text = await asyncio.to_thread(input, "> ")
+        await snd_socket.send_string(f"{USERNAME}: {text}")
+
+
+class PeerListener:
+    def __init__(self, loop):
+        self.loop = loop
+
+    def add_service(self, zc, service_type, name):
+        if name == MY_SERVICE_NAME:
+            return
+
+        info = zc.get_service_info(service_type, name)
+        if not info:
+            return
+
+        addresses = info.parsed_addresses()
+        if not addresses:
+            return
+
+        ip = addresses[0]
+        port = info.port
+
+        self.loop.call_soon_threadsafe(
+            lambda: asyncio.create_task(connect_to_peer(ip, port))
+        )
+
+    def update_service(self, zc, service_type, name):
+        pass
+
+    def remove_service(self, zc, service_type, name):
+        print(f"Service removed: {name}")
+
+
+async def main():
+    loop = asyncio.get_running_loop()
+
+    aiozc = AsyncZeroconf()
+
+    info = ServiceInfo(
+        SERVICE_TYPE,
+        MY_SERVICE_NAME,
+        addresses=[socket.inet_aton(MY_IP)],
+        port=CHAT_PORT,
+        properties={"user": USERNAME},
+        server=f"{USERNAME}.local.",
+    )
+
+    await aiozc.async_register_service(info)
+
+    listener = PeerListener(loop)
+    browser = AsyncServiceBrowser(aiozc.zeroconf, SERVICE_TYPE, listener)
+
+    try:
+        await send_messages()
+    finally:
+        await browser.async_cancel()
+        await aiozc.async_unregister_service(info)
+        await aiozc.async_close()
+
+        for sock in rcv_sockets:
+            sock.close()
+        snd_socket.close()
+        context.term()
+
+
+asyncio.run(main())
