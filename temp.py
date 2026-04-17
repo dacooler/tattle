@@ -3,6 +3,9 @@ import socket
 import asyncio
 import zmq
 import zmq.asyncio
+import json
+
+from datetime import datetime, timezone
 
 from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
@@ -11,7 +14,7 @@ signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 SERVICE_TYPE = "_p2pchat._tcp.local."
 CHAT_PORT = 5555
-USERNAME = "alice"   # change this for each peer
+USERNAME = "Jakobob"   # change this for each peer
 
 context = zmq.asyncio.Context()
 snd_socket = context.socket(zmq.PUB)
@@ -36,7 +39,7 @@ MY_SERVICE_NAME = f"{USERNAME}.{SERVICE_TYPE}"
 
 async def receive_message(sock):
     while True:
-        msg = await sock.recv_string()
+        msg = await sock.recv_json()
         print(f"\n[RECV] {msg}")
 
 
@@ -63,8 +66,14 @@ async def send_messages():
     await asyncio.sleep(0.5)
 
     while True:
-        text = await asyncio.to_thread(input, "> ")
-        await snd_socket.send_string(f"{USERNAME}: {text}")
+        message = {
+            "user" : USERNAME,
+            "time" : datetime.now(timezone.utc).isoformat(),
+            "group" : "",
+            "msg" : await asyncio.to_thread(input, "> ")
+        }
+        data = json.dumps(message)
+        await snd_socket.send_json(f"{USERNAME}: {data}")
 
 
 class PeerListener:
