@@ -23,6 +23,23 @@ snd_socket.bind(f"tcp://*:{CHAT_PORT}")
 rcv_sockets = []
 connected_endpoints = set()
 
+def add_msg_to_file(msg):
+    # Read and change saved messages
+    try:
+        with open('data.json', 'r') as f:
+            data = json.load(f)
+    except:
+        data = {"messages" : []}
+    
+    data["messages"].append(msg)
+    data["messages"].sort(key=lambda msg: datetime.fromisoformat(msg["time"]))
+
+    # Write back to file 
+    with open('data.json', 'w') as f:
+        json.dump(data, f, indent=4)
+
+
+
 
 def get_local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -43,6 +60,7 @@ async def receive_message(sock):
         user = data["user"]
         msg = data["msg"]
         print(f"\n[RECV] {user} : {msg}")
+        add_msg_to_file(data)
 
 
 async def connect_to_peer(ip, port):
