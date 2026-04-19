@@ -14,7 +14,7 @@ signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 SERVICE_TYPE = "_p2pchat._tcp.local."
 CHAT_PORT = 5555
-USERNAME = "Jakobob"   # change this for each peer
+USERNAME = input("Enter unique username: ")  # make sure unique for everyone, this is just temporary
 
 context = zmq.asyncio.Context()
 snd_socket = context.socket(zmq.PUB)
