@@ -28,7 +28,7 @@ def add_msg_to_file(msg):
     try:
         with open('data.json', 'r') as f:
             data = json.load(f)
-    except:
+    except: # If file wrong format or dont exist, create new
         data = {"messages" : []}
     
     data["messages"].append(msg)
