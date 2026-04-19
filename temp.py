@@ -39,8 +39,10 @@ MY_SERVICE_NAME = f"{USERNAME}.{SERVICE_TYPE}"
 
 async def receive_message(sock):
     while True:
-        msg = await sock.recv_json()
-        print(f"\n[RECV] {msg}")
+        data = await sock.recv_json()
+        user = data["user"]
+        msg = data["msg"]
+        print(f"\n[RECV] {user} : {msg}")
 
 
 async def connect_to_peer(ip, port):
@@ -62,9 +64,6 @@ async def connect_to_peer(ip, port):
 
 
 async def send_messages():
-    # helps reduce PUB/SUB startup message loss
-    await asyncio.sleep(0.5)
-
     while True:
         message = {
             "user" : USERNAME,
@@ -72,8 +71,7 @@ async def send_messages():
             "group" : "",
             "msg" : await asyncio.to_thread(input, "> ")
         }
-        data = json.dumps(message)
-        await snd_socket.send_json(f"{USERNAME}: {data}")
+        await snd_socket.send_json(message)
 
 
 class PeerListener:
