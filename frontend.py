@@ -16,12 +16,11 @@ def getJson():
         d = {"messages" : []}
     return d
 
-def mainInputHandler(buffer):
-    send_msg(buffer.text)
-    
 text1 = FormattedTextControl(text="")
 dialogControl = FormattedTextControl(text="")
-buffer1 = Buffer(multiline=False, accept_handler=mainInputHandler)
+kb = KeyBindings()
+
+buffer1 = Buffer(multiline=False)
 
 root_container = HSplit([ 
         Window(height=2, content=dialogControl),
@@ -31,7 +30,7 @@ root_container = HSplit([
         Window(height=2, content=BufferControl(buffer=buffer1)),
 ])
 layout = Layout(root_container)
-kb = KeyBindings()
+
 app = Application(key_bindings=kb, layout=layout, full_screen=True)
 
 def updateMsgs():
@@ -50,6 +49,11 @@ async def start(send_msg):
     def exit_(event):
         event.app.exit()
 
+
+    def mainInputHandler(buffer):
+        send_msg(buffer.text)
+        updateMsgs()
+    buffer1.accept_handler = mainInputHandler
     updateMsgs()
 
 
