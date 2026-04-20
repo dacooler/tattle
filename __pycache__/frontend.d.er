@@ -1,1 +1,31 @@
-##[pylyzer] succeed /home/dacooler/prog/tdde35_project/frontend.py 1776673257 1367
+##[pylyzer] failed /home/dacooler/prog/tdde35_project/frontend.py 1776677400 1735
+.___v_desugar_1: Never
+.prompt: Never
+.Application: Never
+.___v_desugar_2: Never
+.Window: Never
+.HSplit: Never
+.___v_desugar_3: Never
+.BufferControl: Never
+.FormattedTextControl: Never
+.___v_desugar_4: Never
+.Layout: Never
+.___v_desugar_5: Never
+.Buffer: Never
+.___v_desugar_6: Never
+.input_dialog: Never
+.___v_desugar_7: Never
+.KeyBindings: Never
+.json: Never
+
+.getJson: () -> {""}
+.text1: Never
+.dialogControl: Never
+.kb: Never
+.buffer1: Never
+.root_container: Never
+.layout: Never
+.app: Never
+.updateMsgs: () -> NoneType
+.dialog: (msg: Obj) -> NoneType
+.start: (send_msg: (Obj) -> Never) -> NoneType

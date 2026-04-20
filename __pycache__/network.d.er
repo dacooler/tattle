@@ -1,0 +1,46 @@
+##[pylyzer] failed /home/dacooler/prog/tdde35_project/network.py 1776681137 3479
+.signal: Never
+
+.socket: Never
+
+.asyncio: Never
+
+.zmq: Never
+
+.zmq: Never
+
+.json: Never
+
+.___v_desugar_1: Never
+.datetime: Never
+.timezone: Never
+.___v_desugar_2: Never
+.ServiceInfo: Never
+.___v_desugar_3: Never
+.AsyncZeroconf: Never
+.AsyncServiceBrowser: Never
+
+.SERVICE_TYPE: {"_p2pchat._tcp.local."}
+.CHAT_PORT: {5555}
+.USERNAME: Never
+.context: Never
+.snd_socket: Never
+
+.rcv_sockets: global::List!(Never, 0)
+.connected_endpoints: Never
+.add_msg_to_file: (msg: Obj) -> NoneType
+.get_local_ip: () -> Never
+.MY_IP: Never
+.MY_SERVICE_NAME: Never
+.receive_message: (sock: Obj) -> NoneType
+.connect_to_peer: (ip: Obj, port: Obj) -> Never
+.send_message: (msg: Obj) -> NoneType
+.PeerListener: ClassType
+.PeerListener.aiozc: Never
+.PeerListener.__call__: (aiozc: Obj) -> network.PeerListener
+.PeerListener.add_service: (self: network.PeerListener, zc: Obj, service_type: Obj, name: Obj) -> NoneType
+.PeerListener._add_service_async: (self: network.PeerListener, service_type: Obj, name: Obj) -> Never
+.PeerListener.update_service: (self: network.PeerListener, zc: Obj, service_type: Obj, name: Obj) -> NoneType
+.PeerListener.remove_service: (self: network.PeerListener, zc: Obj, service_type: Obj, name: Obj) -> NoneType
+
+.start: () -> NoneType
