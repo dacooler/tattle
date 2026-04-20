@@ -15,35 +15,44 @@ def getJson():
     except: # If file wrong format or dont exist, create new
         d = {"messages" : []}
     return d
+
+def mainInputHandler(buffer):
+    send_msg(buffer.text)
     
 text1 = FormattedTextControl(text="")
+dialogControl = FormattedTextControl(text="")
+buffer1 = Buffer(multiline=False, accept_handler=mainInputHandler)
+
+root_container = HSplit([ 
+        Window(height=2, content=dialogControl),
+        Window(height=1,char="-"),
+        Window(content=text1),
+        Window(height=1,char="-"),
+        Window(height=2, content=BufferControl(buffer=buffer1)),
+])
+layout = Layout(root_container)
+kb = KeyBindings()
+app = Application(key_bindings=kb, layout=layout, full_screen=True)
 
 def updateMsgs():
     data = getJson()
     text1.text = ""
     for msg in data["messages"]:
         text1.text += msg["user"] + "| " + msg["msg"] + "\n"
+    app.invalidate()
+
+def dialog(msg):
+    dialogControl.text = msg
+    app.invalidate()
 
 async def start(send_msg):
-    kb = KeyBindings()
     @kb.add("c-q")
     def exit_(event):
         event.app.exit()
 
-    def mainInputHandler(buffer):
-        send_msg(buffer.text)
     updateMsgs()
 
-    buffer1 = Buffer(multiline=False, accept_handler=mainInputHandler)
 
-    root_container = HSplit([ 
-            Window(content=text1),
-            Window(height=1,char="-"),
-            Window(height=2, content=BufferControl(buffer=buffer1)),
-    ])
-    layout = Layout(root_container)
-
-    app = Application(key_bindings=kb, layout=layout, full_screen=True)
     """
     text = input_dialog(
         title="Tattle!",

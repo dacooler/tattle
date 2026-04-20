@@ -5,6 +5,7 @@ import zmq
 import zmq.asyncio
 import json
 import frontend
+from frontend import dialog
 
 from datetime import datetime, timezone
 
@@ -75,7 +76,7 @@ async def connect_to_peer(ip, port):
     connected_endpoints.add(endpoint)
     rcv_sockets.append(sock)
 
-    print(f"Connected to {endpoint}")
+    dialog(f"Connected to {endpoint}")
     asyncio.create_task(receive_message(sock))
 
 
@@ -119,7 +120,7 @@ class PeerListener:
         pass
 
     def remove_service(self, zc, service_type, name):
-        print(f"Service removed: {name}")
+        dialog(f"Service removed: {name}")
 
 
 async def main():
