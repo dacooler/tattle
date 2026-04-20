@@ -58,7 +58,6 @@ async def receive_message(sock):
         data = await sock.recv_json()
         user = data["user"]
         msg = data["msg"]
-        print(f"\n[RECV] {user} : {msg}")
         add_msg_to_file(data)
 
 
