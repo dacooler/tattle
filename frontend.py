@@ -9,8 +9,11 @@ import json
 
 def getJson():
     d = ""
-    with open("data.json") as f:
-        d = json.load(f)
+    try:
+        with open("data.json") as f:
+            d = json.load(f)
+    except: # If file wrong format or dont exist, create new
+        d = {"messages" : []}
     return d
     
 text1 = FormattedTextControl(text="")
