@@ -89,6 +89,7 @@ async def send_messages():
             "group" : "",
             "msg" : await asyncio.to_thread(input, "> ")
         }
+        add_msg_to_file(message)
         await snd_socket.send_json(message)
 
 
