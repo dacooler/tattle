@@ -3,6 +3,9 @@ import socket
 import asyncio
 import zmq
 import zmq.asyncio
+import json
+
+from datetime import datetime, timezone
 
 from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
@@ -11,7 +14,7 @@ signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 SERVICE_TYPE = "_p2pchat._tcp.local."
 CHAT_PORT = 5555
-USERNAME = "alice"   # change this for each peer
+USERNAME = input("Enter unique username: ")  # make sure unique for everyone, this is just temporary
 
 context = zmq.asyncio.Context()
 snd_socket = context.socket(zmq.PUB)
@@ -19,6 +22,23 @@ snd_socket.bind(f"tcp://*:{CHAT_PORT}")
 
 rcv_sockets = []
 connected_endpoints = set()
+
+def add_msg_to_file(msg):
+    # Read and change saved messages
+    try:
+        with open('data.json', 'r') as f:
+            data = json.load(f)
+    except: # If file wrong format or dont exist, create new
+        data = {"messages" : []}
+    
+    data["messages"].append(msg)
+    data["messages"].sort(key=lambda msg: datetime.fromisoformat(msg["time"]))
+
+    # Write back to file 
+    with open('data.json', 'w') as f:
+        json.dump(data, f, indent=4)
+
+
 
 
 def get_local_ip():
@@ -36,8 +56,11 @@ MY_SERVICE_NAME = f"{USERNAME}.{SERVICE_TYPE}"
 
 async def receive_message(sock):
     while True:
-        msg = await sock.recv_string()
-        print(f"\n[RECV] {msg}")
+        data = await sock.recv_json()
+        user = data["user"]
+        msg = data["msg"]
+        print(f"\n[RECV] {user} : {msg}")
+        add_msg_to_file(data)
 
 
 async def connect_to_peer(ip, port):
@@ -59,12 +82,14 @@ async def connect_to_peer(ip, port):
 
 
 async def send_messages():
-    # helps reduce PUB/SUB startup message loss
-    await asyncio.sleep(0.5)
-
     while True:
-        text = await asyncio.to_thread(input, "> ")
-        await snd_socket.send_string(f"{USERNAME}: {text}")
+        message = {
+            "user" : USERNAME,
+            "time" : datetime.now(timezone.utc).isoformat(),
+            "group" : "",
+            "msg" : await asyncio.to_thread(input, "> ")
+        }
+        await snd_socket.send_json(message)
 
 
 class PeerListener:
