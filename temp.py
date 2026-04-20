@@ -4,6 +4,7 @@ import asyncio
 import zmq
 import zmq.asyncio
 import json
+import frontend
 
 from datetime import datetime, timezone
 
@@ -37,9 +38,7 @@ def add_msg_to_file(msg):
     # Write back to file 
     with open('data.json', 'w') as f:
         json.dump(data, f, indent=4)
-
-
-
+    frontend.updateMsgs()
 
 def get_local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -81,16 +80,15 @@ async def connect_to_peer(ip, port):
     asyncio.create_task(receive_message(sock))
 
 
-async def send_messages():
-    while True:
-        message = {
-            "user" : USERNAME,
-            "time" : datetime.now(timezone.utc).isoformat(),
-            "group" : "",
-            "msg" : await asyncio.to_thread(input, "> ")
-        }
-        add_msg_to_file(message)
-        await snd_socket.send_json(message)
+def send_message(msg):
+    message = {
+        "user" : USERNAME,
+        "time" : datetime.now(timezone.utc).isoformat(),
+        "group" : "",
+        "msg" : msg
+    }
+    add_msg_to_file(message)
+    snd_socket.send_json(message)
 
 
 class PeerListener:
@@ -143,7 +141,7 @@ async def main():
     browser = AsyncServiceBrowser(aiozc.zeroconf, SERVICE_TYPE, listener)
 
     try:
-        await send_messages()
+        await frontend.start(send_message)
     finally:
         await browser.async_cancel()
         await aiozc.async_unregister_service(info)

@@ -1,0 +1,55 @@
+from prompt_toolkit import prompt, Application
+from prompt_toolkit.layout.containers import Window, HSplit
+from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
+from prompt_toolkit.layout.layout import Layout
+from prompt_toolkit.buffer import Buffer
+from prompt_toolkit.shortcuts import input_dialog
+from prompt_toolkit.key_binding import KeyBindings
+import json
+
+def getJson():
+    d = ""
+    with open("data.json") as f:
+        d = json.load(f)
+    return d
+    
+text1 = FormattedTextControl(text="")
+
+def updateMsgs():
+    data = getJson()
+    text1.text = ""
+    for msg in data["messages"]:
+        text1.text += msg["user"] + "| " + msg["msg"] + "\n"
+
+async def start(send_msg):
+    kb = KeyBindings()
+    @kb.add("c-q")
+    def exit_(event):
+        event.app.exit()
+
+    def mainInputHandler(buffer):
+        send_msg(buffer.text)
+    updateMsgs()
+
+    buffer1 = Buffer(multiline=False, accept_handler=mainInputHandler)
+
+    root_container = HSplit([ 
+            Window(content=text1),
+            Window(height=1,char="-"),
+            Window(height=2, content=BufferControl(buffer=buffer1)),
+    ])
+    layout = Layout(root_container)
+
+    app = Application(key_bindings=kb, layout=layout, full_screen=True)
+    """
+    text = input_dialog(
+        title="Tattle!",
+        text="Enter username").run()
+    """
+    result = await app.run_async()
+    print(result)
+
+
+
+
+    
