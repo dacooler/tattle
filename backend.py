@@ -16,14 +16,14 @@ from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
 signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 SERVICE_TYPE = "_p2pchat._tcp.local."
-CHAT_PORT = 5555
+PORT = 5555
 USERNAME = getUsername()  # make sure unique for everyone, this is just temporary
 
 context = zmq.asyncio.Context()
-snd_socket = context.socket(zmq.PUB)
-snd_socket.bind(f"tcp://*:{CHAT_PORT}")
+send_socket = context.socket(zmq.PUB)
+send_socket.bind(f"tcp://*:{PORT}")
 
-rcv_sockets = []
+receiving_sockets = []
 connected_endpoints = set()
 
 
@@ -52,13 +52,13 @@ def get_local_ip():
         s.close()
 
 
-MY_IP = get_local_ip()
-MY_SERVICE_NAME = f"{USERNAME}.{SERVICE_TYPE}"
+IP = get_local_ip()
+SERVICE_NAME = f"{USERNAME}.{SERVICE_TYPE}"
 
 
-async def receive_message(sock):
+async def receive_message(socket):
     while True:
-        data = await sock.recv_json()
+        data = await socket.recv_json()
         user = data["user"]
         msg = data["msg"]
         add_msg_to_file(data)
@@ -67,15 +67,15 @@ async def connect_to_peer(ip, port):
     endpoint = f"tcp://{ip}:{port}"
 
     # avoid connecting to self or reconnecting to the same endpoint
-    if ip == MY_IP or endpoint in connected_endpoints:
+    if ip == IP or endpoint in connected_endpoints:
         return
 
-    sock = context.socket(zmq.SUB)
-    sock.setsockopt_string(zmq.SUBSCRIBE, "")
-    sock.connect(endpoint)
+    socket = context.socket(zmq.SUB)
+    socket.setsockopt_string(zmq.SUBSCRIBE, "")
+    socket.connect(endpoint)
 
     connected_endpoints.add(endpoint)
-    rcv_sockets.append(sock)
+    receiving_sockets.append(socket)
 
     dialog(f"Connected to {endpoint}")
     asyncio.create_task(receive_message(sock))
@@ -89,22 +89,22 @@ def send_message(msg):
         "msg" : msg
     }
     add_msg_to_file(message)
-    snd_socket.send_json(message)
+    send_socket.send_json(message)
 
 
 class PeerListener:
-    def __init__(self, aiozc):
-        self.aiozc = aiozc
+    def __init__(self, azonf):
+        self.azonf = azonf
 
     def add_service(self, zc, service_type, name):
         # schedule async lookup of the service info
         asyncio.create_task(self._add_service_async(service_type, name))
 
     async def _add_service_async(self, service_type, name):
-        if name == MY_SERVICE_NAME:
+        if name == SERVICE_NAME:
             return
 
-        info = await self.aiozc.async_get_service_info(service_type, name)
+        info = await self.azonf.async_get_service_info(service_type, name)
         if not info:
             return
 
@@ -124,30 +124,29 @@ class PeerListener:
         dialog(f"Service removed: {name}")
 
 async def start():
-    aiozc = AsyncZeroconf()
+    azonf = AsyncZeroconf()
 
     info = ServiceInfo(
         SERVICE_TYPE,
-        MY_SERVICE_NAME,
-        addresses=[socket.inet_aton(MY_IP)],
-        port=CHAT_PORT,
+        SERVICE_NAME,
+        addresses=[socket.inet_aton(IP)],
+        port=PORT,
         properties={"user": USERNAME},
         server=f"{USERNAME}.local.",
     )
 
-    await aiozc.async_register_service(info)
+    await azonf.async_register_service(info)
 
-    listener = PeerListener(aiozc)
-    browser = AsyncServiceBrowser(aiozc.zeroconf, SERVICE_TYPE, listener)
-
+    listener = PeerListener(azonf)
+    browser = AsyncServiceBrowser(azonf.zeroconf, SERVICE_TYPE, listener)
 
     async def shutdown():
         await browser.async_cancel()
-        await aiozc.async_unregister_service(info)
-        await aiozc.async_close()
-        for sock in rcv_sockets:
-            sock.close()
-        snd_socket.close()
+        await azonf.async_unregister_service(info)
+        await azonf.async_close()
+        for socket in receiving_sockets:
+            socket.close()
+        send_socket.close()
         context.term()
 
     return shutdown
