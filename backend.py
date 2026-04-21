@@ -141,11 +141,13 @@ async def start():
     browser = AsyncServiceBrowser(aiozc.zeroconf, SERVICE_TYPE, listener)
 
 
-async def shutdown():
-    await browser.async_cancel()
-    await aiozc.async_unregister_service(info)
-    await aiozc.async_close()
-    for sock in rcv_sockets:
-        sock.close()
-    network.snd_socket.close()
-    context.term()
+    async def shutdown():
+        await browser.async_cancel()
+        await aiozc.async_unregister_service(info)
+        await aiozc.async_close()
+        for sock in rcv_sockets:
+            sock.close()
+        snd_socket.close()
+        context.term()
+
+    return shutdown

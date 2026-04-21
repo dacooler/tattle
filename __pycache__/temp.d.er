@@ -1,18 +1,16 @@
-##[pylyzer] failed /home/dacooler/prog/tdde35_project/temp.py 1776681164 430
+##[pylyzer] failed /home/dacooler/prog/tdde35_project/temp.py 1776761862 251
 .frontend = pyimport "frontend"
 
-.network = pyimport "network"
+.backend = pyimport "backend"
+
+.asyncio: Never
 
 .___v_desugar_1 = pyimport "frontend"
 
-.dialog: Never
-.main: Never
+.dialog: (msg: Obj) -> NoneType
+.main: () -> NoneType
 
-oneType
-
-pyimport "frontend"
-
-.dialog: Never
+r
 .___v_desugar_2: Never
 .datetime: Never
 .timezone: Never

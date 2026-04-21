@@ -1,4 +1,4 @@
-from prompt_toolkit import prompt, Application
+from prompt_toolkit import prompt, Application, HTML
 from prompt_toolkit.layout.containers import Window, HSplit
 from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
 from prompt_toolkit.layout.layout import Layout
@@ -21,6 +21,7 @@ def getJson():
 text1 = FormattedTextControl(text="")
 dialogControl = FormattedTextControl(text="")
 kb = KeyBindings()
+name = ""
 
 buffer1 = Buffer(multiline=False)
 
@@ -35,22 +36,41 @@ root_container = HSplit([
 layout = Layout(root_container)
 
 app = Application(mouse_support=True, key_bindings=kb, layout=layout, full_screen=True)
+rows = 0
+colors = ["ansired", "ansiblue", "yellow", "green", "brown", "cyan", "pink", "limegreen", "purple"]
 
 def updateMsgs():
     data = getJson()
     text1.text = ""
+    text = ""
+    global rows
+    global name
+    rows = 0
     for msg in data["messages"]:
-        text1.text += msg["user"] + " | " + msg["msg"] + "\n"
+        color = colors[ord(msg["user"][-1])%len(colors)]
+        text += "<" + color + ">" + msg["user"] + ": </" + color + ">" + msg["msg"] + "\n"
+        rows += 1
+    text1.text = HTML(text)
     app.invalidate()
+
+def scroll_down_one_step():
+    if(pane.vertical_scroll <= rows - 3):
+        pane.vertical_scroll += 1
+
+def scroll_up_one_step():
+    if(pane.vertical_scroll > 0):
+        pane.vertical_scroll -= 1
 
 def dialog(msg):
     dialogControl.text = msg
     app.invalidate()
 
 def getUsername():
-    return input_dialog(
+    global name
+    name = input_dialog(
         title="Tattle!",
         text="Enter username, DONT TAKE ANOTHER PERSONS NAME AJABAJA!").run()
+    return name
 
 async def start(send_msg):
 
@@ -60,13 +80,11 @@ async def start(send_msg):
 
     @kb.add("down")
     def scroll_down(event):
-        if(pane.vertical_scroll <= len(text1.text)):
-            pane.vertical_scroll += 1
+        scroll_down_one_step()
 
     @kb.add("up")
     def scroll_up(event):
-        if(pane.vertical_scroll > 0):
-            pane.vertical_scroll -= 1
+        scroll_up_one_step()
 
     def mainInputHandler(buffer):
         send_msg(buffer.text)
@@ -74,10 +92,11 @@ async def start(send_msg):
 
     buffer1.accept_handler = mainInputHandler
     updateMsgs()
+    for i in range(rows):
+        scroll_down_one_step()
 
 
     result = await app.run_async()
-    print(result)
 
 
 

@@ -4,11 +4,12 @@ import asyncio
 from frontend import dialog
 
 async def main():
-    await backend.start()
+    shutdown = await backend.start()
     try:
         await frontend.start(backend.send_message)
     finally:
-        await backend.shutdown()
+        await shutdown()
+        print("Thank you for using \x1B[3mTattle!")
 
 
 asyncio.run(main())
