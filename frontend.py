@@ -1,6 +1,7 @@
 from prompt_toolkit import prompt, Application, HTML
-from prompt_toolkit.layout.containers import Window, HSplit
+from prompt_toolkit.layout.containers import Window, HSplit, FloatContainer, Float
 from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
+from prompt_toolkit.widgets import TextArea, Dialog, Button, Label
 from prompt_toolkit.layout.layout import Layout
 from prompt_toolkit.buffer import Buffer
 from prompt_toolkit.shortcuts import input_dialog
@@ -19,97 +20,112 @@ def getJson():
         d = {"messages" : []}
     return d
 
-text1 = FormattedTextControl(text="")
-dialogControl = FormattedTextControl(text="")
-kb = KeyBindings()
-name = ""
+class Frontend:
 
-buffer1 = Buffer(multiline=False)
+    def __init__(self, backend):
+        self.backend = backend
+        self.text1 = FormattedTextControl(text="")
+        dialogControl = FormattedTextControl(text="")
+        self.kb = KeyBindings()
+        name = ""
 
-pane = ScrollablePane(content=Window(content=text1))
-root_container = HSplit([ 
-        Window(height=2, content=dialogControl),
-        Window(height=1,char="-"),
-        pane,
-        Window(height=1,char="-"),
-        Window(height=2, content=BufferControl(buffer=buffer1)),
-])
-layout = Layout(root_container)
+        self.buffer1 = Buffer(multiline=False)
+        self.mainBuffer = BufferControl(buffer=self.buffer1)
 
-app = Application(mouse_support=True, key_bindings=kb, layout=layout, full_screen=True)
-rows = 0
-colors = ["ansired", "ansiblue", "yellow", "green", "brown", "cyan", "pink", "limegreen", "purple"]
+        self.pane = ScrollablePane(content=Window(content=self.text1))
+        layoutmain = HSplit([ 
+                Window(height=2, content=dialogControl),
+                Window(height=1,char="-"),
+                self.pane,
+                Window(height=1,char="-"),
+                Window(height=2, content=self.mainBuffer),
+        ])
+        self.root_container = FloatContainer(content=layoutmain, floats=[])
+        self.layout = Layout(self.root_container)
 
-def updateMsgs():
-    data = getJson()
-    text1.text = ""
-    text = ""
-    global rows
-    global name
-    rows = 0
-    for msg in data["messages"]:
-        color = colors[ord(msg["user"][-1])%len(colors)]
-        text += "<" + color + ">" + msg["user"] + ": </" + color + ">" + msg["msg"] + "\n"
-        rows += 1
-    text1.text = HTML(text)
-    app.invalidate()
+        self.app = Application(mouse_support=True, key_bindings=self.kb, layout=self.layout, full_screen=True)
+        self.rows = 0
 
-def scroll_down_one_step():
-    if(pane.vertical_scroll <= rows - 3):
-        pane.vertical_scroll += 1
+    def updateMsgs(self):
+        colors = ["ansired", "ansiblue", "yellow", "green", "brown", "cyan", "pink", "limegreen", "purple"]
+        data = getJson()
+        self.text1.text = ""
+        text = ""
+        self.rows = 0
+        for msg in data["messages"]:
+            color = colors[ord(msg["user"][-1])%len(colors)]
+            text += "<" + color + ">" + msg["user"] + ": </" + color + ">" + msg["msg"] + "\n"
+            self.rows += 1
+        self.text1.text = HTML(text)
+        self.app.invalidate()
 
-def scroll_up_one_step():
-    if(pane.vertical_scroll > 0):
-        pane.vertical_scroll -= 1
+    def scroll_down_one_step(self):
+        if(self.pane.vertical_scroll <= self.rows - 3):
+            self.pane.vertical_scroll += 1
 
-def dialog(msg):
-    dialogControl.text = msg
-    app.invalidate()
+    def scroll_up_one_step(self):
+        if(self.pane.vertical_scroll > 0):
+            self.pane.vertical_scroll -= 1
 
-def getUsername():
-    global name
-    name = input_dialog(
-        title="Tattle!",
-        text="Enter username, DONT TAKE ANOTHER PERSONS NAME AJABAJA!").run()
-    return name
+    def dialog(self, msg):
+        dialogControl.text = msg
+        self.app.invalidate()
 
-def get_other_ip():
-    with create_app_session():
-        ip = input_dialog(
+    def getUsername(self):
+        self.name = input_dialog(
+            title="Tattle!",
+            text="Enter username, DONT TAKE ANOTHER PERSONS NAME AJABAJA!").run(in_thread=True)
+        return self.name
+
+
+    def get_other_ip(self):
+        input_field = TextArea(height=1)
+        def accept_text(buffer):
+            self.backend.add_ip(buffer.text)
+            self.root_container.floats.pop()
+            self.layout.focus(self.mainBuffer)
+
+        dialog = Dialog(
             title="Manual connection",
-            text="Enter your friends IP"
-        ).run(in_thread=True)
-    return ip
+            body=input_field,
+            buttons=[
+                Button(text="OK", handler= lambda: accept_text(input_field.buffer)),
+                Button(text="Cancel", handler= lambda: self.root_container.floats.pop())
+            ],
+            width=60,
+        )
+        self.layout.focus(dialog)
+        self.root_container.floats.append(Float(content=dialog))
 
-async def start(send_msg):
+    async def start(self):
 
-    @kb.add("c-q")
-    def exit_(event):
-        event.app.exit()
+        @self.kb.add("c-q")
+        def exit_(event):
+            event.app.exit()
 
-    @kb.add("!")
-    def get_other_ip_(event):
-        get_other_ip()
+        @self.kb.add("!")
+        def get_other_ip_(event):
+            self.get_other_ip()
 
-    @kb.add("down")
-    def scroll_down(event):
-        scroll_down_one_step()
+        @self.kb.add("down")
+        def scroll_down(event):
+            self.scroll_down_one_step()
 
-    @kb.add("up")
-    def scroll_up(event):
-        scroll_up_one_step()
+        @self.kb.add("up")
+        def scroll_up(event):
+            self.scroll_up_one_step()
 
-    def mainInputHandler(buffer):
-        send_msg(buffer.text)
-        updateMsgs()
+        def mainInputHandler(buffer):
+            self.backend.send_message(buffer.text)
+            self.updateMsgs()
 
-    buffer1.accept_handler = mainInputHandler
-    updateMsgs()
-    for i in range(rows):
-        scroll_down_one_step()
+        self.buffer1.accept_handler = mainInputHandler
+        self.updateMsgs()
+        for i in range(self.rows):
+            self.scroll_down_one_step()
 
 
-    result = await app.run_async()
+        result = await self.app.run_async()
 
 
 

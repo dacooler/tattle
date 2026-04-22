@@ -1,15 +1,19 @@
 import frontend
 import backend 
 import asyncio
-from frontend import dialog
 
 async def main():
-    shutdown = await backend.start()
+    back = backend.Backend(5555)
+    front = frontend.Frontend(back)
+    back.set_update_msg(front.updateMsgs)
+    back.set_username(front.getUsername())
+    back.set_dialog(front.dialog)
+    await back.start()
     try:
-        await frontend.start(backend.send_message)
+        await front.start()
     finally:
-        await shutdown()
-        print("Thank you for using \x1B[3mTattle!")
+        await back.shutdown()
+        print("Thank you for using Tattle!")
 
 
 asyncio.run(main())

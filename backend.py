@@ -4,96 +4,134 @@ import asyncio
 import zmq
 import zmq.asyncio
 import json
-from frontend import updateMsgs
-from frontend import dialog
-from frontend import getUsername
 
 from datetime import datetime, timezone
 
 from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
 
-signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 SERVICE_TYPE = "_p2pchat._tcp.local."
-PORT = 5555
-USERNAME = getUsername()  # make sure unique for everyone, this is just temporary
 
-context = zmq.asyncio.Context()
-send_socket = context.socket(zmq.PUB)
-send_socket.bind(f"tcp://*:{PORT}")
+class Backend:
+    def __init__(self, port):
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        self.port = port
+        self.context = zmq.asyncio.Context()
+        self.send_socket = self.context.socket(zmq.PUB)
+        self.send_socket.bind(f"tcp://*:{port}")
 
-receiving_sockets = []
-connected_endpoints = set()
-
-
-def add_msg_to_file(msg):
-    # Read and change saved messages
-    try:
-        with open('data.json', 'r') as f:
-            data = json.load(f)
-    except: # If file wrong format or dont exist, create new
-        data = {"messages" : []}
-    
-    data["messages"].append(msg)
-    data["messages"].sort(key=lambda msg: datetime.fromisoformat(msg["time"]))
-
-    # Write back to file 
-    with open('data.json', 'w') as f:
-        json.dump(data, f, indent=4)
-    updateMsgs()
-
-def get_local_ip():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.connect(("8.8.8.8", 80))
-        return s.getsockname()[0]
-    finally:
-        s.close()
+        self.receiving_sockets = []
+        self.connected_endpoints = set()
 
 
-IP = get_local_ip()
-SERVICE_NAME = f"{USERNAME}.{SERVICE_TYPE}"
+    async def start(self):
+        self.azonf = AsyncZeroconf()
+        SERVICE_NAME = f"{self.username}.{SERVICE_TYPE}"
+        self.ip = self.get_local_ip()
+
+        self.info = ServiceInfo(
+            SERVICE_TYPE,
+            SERVICE_NAME,
+            addresses=[socket.inet_aton(self.ip)],
+            port=self.port,
+            properties={"user": self.username},
+            server=f"{self.username}.local.",
+        )
+
+        await self.azonf.async_register_service(self.info)
+
+        listener = PeerListener(self.azonf, SERVICE_NAME)
+        self.browser = AsyncServiceBrowser(self.azonf.zeroconf, SERVICE_TYPE, listener)
 
 
-async def receive_message(socket):
-    while True:
-        data = await socket.recv_json()
-        user = data["user"]
-        msg = data["msg"]
-        add_msg_to_file(data)
+    async def shutdown(self):
+        await self.browser.async_cancel()
+        await self.azonf.async_unregister_service(self.info)
+        await self.azonf.async_close()
+        for socket in self.receiving_sockets:
+            socket.close()
+        self.send_socket.close()
+        self.context.term()
 
-async def connect_to_peer(ip, port):
-    endpoint = f"tcp://{ip}:{port}"
+    def set_username(self, username):
+        self.username = username
 
-    # avoid connecting to self or reconnecting to the same endpoint
-    if ip == IP or endpoint in connected_endpoints:
-        return
+    def set_update_msg(self, updateMsg):
+        self.updateMsgs = updateMsg
 
-    socket = context.socket(zmq.SUB)
-    socket.setsockopt_string(zmq.SUBSCRIBE, "")
-    socket.connect(endpoint)
+    def set_dialog(self, dialog):
+        self.dialog = dialog 
 
-    connected_endpoints.add(endpoint)
-    receiving_sockets.append(socket)
+    def add_ip(self, ip):
+        pass
+                    
+    def add_msg_to_file(self, msg):
+        # Read and change saved messages
+        try:
+            with open('data.json', 'r') as f:
+                data = json.load(f)
+        except: # If file wrong format or dont exist, create new
+            data = {"messages" : []}
+        
+        data["messages"].append(msg)
+        data["messages"].sort(key=lambda msg: datetime.fromisoformat(msg["time"]))
 
-    dialog(f"Connected to {endpoint}")
-    asyncio.create_task(receive_message(sock))
+        # Write back to file 
+        with open('data.json', 'w') as f:
+            json.dump(data, f, indent=4)
+        self.updateMsgs()
+
+    def get_local_ip(self):
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+        finally:
+            s.close()
 
 
-def send_message(msg):
-    message = {
-        "user" : USERNAME,
-        "time" : datetime.now(timezone.utc).isoformat(),
-        "group" : "",
-        "msg" : msg
-    }
-    add_msg_to_file(message)
-    send_socket.send_json(message)
+
+
+    async def receive_message(self, socket):
+        while True:
+            data = await socket.recv_json()
+            user = data["user"]
+            msg = data["msg"]
+            add_msg_to_file(data)
+
+    async def connect_to_peer(self, ip, port):
+        endpoint = f"tcp://{ip}:{port}"
+
+        # avoid connecting to self or reconnecting to the same endpoint
+        if ip == self.ip or endpoint in self.connected_endpoints:
+            return
+
+        socket = self.context.socket(zmq.SUB)
+        socket.setsockopt_string(zmq.SUBSCRIBE, "")
+        socket.connect(endpoint)
+
+        self.connected_endpoints.add(endpoint)
+        self.receiving_sockets.append(socket)
+
+        self.dialog(f"Connected to {endpoint}")
+        asyncio.create_task(receive_message(sock))
+
+
+    def send_message(self, msg):
+        message = {
+            "user" : self.username,
+            "time" : datetime.now(timezone.utc).isoformat(),
+            "group" : "",
+            "msg" : msg
+        }
+        self.add_msg_to_file(message)
+        self.send_socket.send_json(message)
 
 
 class PeerListener:
-    def __init__(self, azonf):
+    def __init__(self, azonf, service_name):
+        self.service_name = service_name
         self.azonf = azonf
 
     def add_service(self, zc, service_type, name):
@@ -101,7 +139,7 @@ class PeerListener:
         asyncio.create_task(self._add_service_async(service_type, name))
 
     async def _add_service_async(self, service_type, name):
-        if name == SERVICE_NAME:
+        if name == self.service_name:
             return
 
         info = await self.azonf.async_get_service_info(service_type, name)
@@ -121,32 +159,5 @@ class PeerListener:
         pass
 
     def remove_service(self, zc, service_type, name):
-        dialog(f"Service removed: {name}")
+        self.dialog(f"Service removed: {name}")
 
-async def start():
-    azonf = AsyncZeroconf()
-
-    info = ServiceInfo(
-        SERVICE_TYPE,
-        SERVICE_NAME,
-        addresses=[socket.inet_aton(IP)],
-        port=PORT,
-        properties={"user": USERNAME},
-        server=f"{USERNAME}.local.",
-    )
-
-    await azonf.async_register_service(info)
-
-    listener = PeerListener(azonf)
-    browser = AsyncServiceBrowser(azonf.zeroconf, SERVICE_TYPE, listener)
-
-    async def shutdown():
-        await browser.async_cancel()
-        await azonf.async_unregister_service(info)
-        await azonf.async_close()
-        for socket in receiving_sockets:
-            socket.close()
-        send_socket.close()
-        context.term()
-
-    return shutdown
