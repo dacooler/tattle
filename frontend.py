@@ -7,6 +7,7 @@ from prompt_toolkit.shortcuts import input_dialog
 from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.keys import Keys
 from prompt_toolkit.layout import ScrollablePane
+from prompt_toolkit.application import create_app_session
 import json
 
 def getJson():
@@ -72,11 +73,23 @@ def getUsername():
         text="Enter username, DONT TAKE ANOTHER PERSONS NAME AJABAJA!").run()
     return name
 
+def get_other_ip():
+    with create_app_session():
+        ip = input_dialog(
+            title="Manual connection",
+            text="Enter your friends IP"
+        ).run(in_thread=True)
+    return ip
+
 async def start(send_msg):
 
     @kb.add("c-q")
     def exit_(event):
         event.app.exit()
+
+    @kb.add("!")
+    def get_other_ip_(event):
+        get_other_ip()
 
     @kb.add("down")
     def scroll_down(event):
