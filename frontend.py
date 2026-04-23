@@ -25,7 +25,7 @@ class Frontend:
     def __init__(self, backend):
         self.backend = backend
         self.text1 = FormattedTextControl(text="")
-        dialogControl = FormattedTextControl(text="")
+        self.dialogControl = FormattedTextControl(text="")
         self.kb = KeyBindings()
         name = ""
 
@@ -68,7 +68,7 @@ class Frontend:
             self.pane.vertical_scroll -= 1
 
     def dialog(self, msg):
-        dialogControl.text = msg
+        self.dialogControl.text = msg
         self.app.invalidate()
 
     def getUsername(self):

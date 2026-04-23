@@ -139,6 +139,7 @@ class PeerListener:
     def __init__(self, azonf, service_name, backend):
         self.service_name = service_name
         self.azonf = azonf
+        self.backend = backend
 
     def add_service(self, zc, service_type, name):
         # schedule async lookup of the service info
@@ -159,7 +160,7 @@ class PeerListener:
         ip = addresses[0]
         port = info.port
 
-        await backend.connect_to_peer(ip, port)
+        await self.backend.connect_to_peer(ip, port)
 
     def update_service(self, zc, service_type, name):
         pass
