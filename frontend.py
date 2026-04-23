@@ -80,8 +80,8 @@ class Frontend:
 
     def get_other_ip(self):
         input_field = TextArea(height=1)
-        def accept_text(buffer):
-            self.backend.add_ip(buffer.text)
+        async def accept_text(buffer):
+            await self.backend.add_ip(buffer.text)
             self.root_container.floats.pop()
             self.layout.focus(self.mainBuffer)
 
