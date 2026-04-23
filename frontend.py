@@ -34,7 +34,7 @@ class Frontend:
 
         self.pane = ScrollablePane(content=Window(content=self.text1))
         layoutmain = HSplit([ 
-                Window(height=2, content=dialogControl),
+                Window(height=2, content=self.dialogControl),
                 Window(height=1,char="-"),
                 self.pane,
                 Window(height=1,char="-"),
