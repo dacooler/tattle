@@ -1,3 +1,5 @@
+import asyncio
+
 from prompt_toolkit import prompt, Application, HTML
 from prompt_toolkit.layout.containers import Window, HSplit, FloatContainer, Float
 from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
@@ -80,22 +82,32 @@ class Frontend:
 
     def get_other_ip(self):
         input_field = TextArea(height=1)
-        async def accept_text(buffer):
-            await self.backend.add_ip(buffer.text)
-            self.root_container.floats.pop()
+
+        def accept_text(buffer):
+            text = buffer.text.strip()
+
+            if self.root_container.floats:
+                self.root_container.floats.pop()
             self.layout.focus(self.mainBuffer)
 
+            asyncio.get_event_loop().call_soon(
+                lambda: asyncio.create_task(self.backend.add_ip(text))
+            )
+
+            return True
+
         input_field.buffer.accept_handler = accept_text
-        
+
         dialog = Dialog(
             title="Manual connection",
             body=input_field,
             buttons=[
-                Button(text="OK", handler= lambda: accept_text(input_field.buffer)),
-                Button(text="Cancel", handler= lambda: self.root_container.floats.pop())
+                Button(text="OK", handler=lambda: accept_text(input_field.buffer)),
+                Button(text="Cancel", handler=lambda: self.root_container.floats.pop())
             ],
             width=60,
         )
+
         self.layout.focus(dialog)
         self.root_container.floats.append(Float(content=dialog))
 
