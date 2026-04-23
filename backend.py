@@ -41,7 +41,7 @@ class Backend:
 
         await self.azonf.async_register_service(self.info)
 
-        listener = PeerListener(self.azonf, SERVICE_NAME)
+        listener = PeerListener(self.azonf, SERVICE_NAME, self)
         self.browser = AsyncServiceBrowser(self.azonf.zeroconf, SERVICE_TYPE, listener)
 
 
@@ -63,8 +63,14 @@ class Backend:
     def set_dialog(self, dialog):
         self.dialog = dialog 
 
-    def add_ip(self, ip):
-        pass
+    async def add_ip(self, ip):
+        # split_index = ip_port.find(':')
+        # if split_index == -1:
+        #     return
+        # ip = ip_port[:split_index]
+        # port = ip_port[split_index+1:]
+        # print("ip: " + ip + " port: " + port)
+        await self.connect_to_peer(ip, self.port)
                     
     def add_msg_to_file(self, msg):
         # Read and change saved messages
@@ -98,7 +104,7 @@ class Backend:
             data = await socket.recv_json()
             user = data["user"]
             msg = data["msg"]
-            add_msg_to_file(data)
+            self.add_msg_to_file(data)
 
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
@@ -115,7 +121,7 @@ class Backend:
         self.receiving_sockets.append(socket)
 
         self.dialog(f"Connected to {endpoint}")
-        asyncio.create_task(receive_message(sock))
+        asyncio.create_task(self.receive_message(socket))
 
 
     def send_message(self, msg):
@@ -130,7 +136,7 @@ class Backend:
 
 
 class PeerListener:
-    def __init__(self, azonf, service_name):
+    def __init__(self, azonf, service_name, backend):
         self.service_name = service_name
         self.azonf = azonf
 
@@ -153,7 +159,7 @@ class PeerListener:
         ip = addresses[0]
         port = info.port
 
-        await connect_to_peer(ip, port)
+        await backend.connect_to_peer(ip, port)
 
     def update_service(self, zc, service_type, name):
         pass

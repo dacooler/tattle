@@ -85,6 +85,8 @@ class Frontend:
             self.root_container.floats.pop()
             self.layout.focus(self.mainBuffer)
 
+        input_field.buffer.accept_handler = accept_text
+        
         dialog = Dialog(
             title="Manual connection",
             body=input_field,
@@ -99,7 +101,7 @@ class Frontend:
 
     async def start(self):
 
-        @self.kb.add("c-q")
+        @self.kb.add("c-c")
         def exit_(event):
             event.app.exit()
 
