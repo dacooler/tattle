@@ -1,0 +1,5 @@
+ifaddr==0.2.0
+prompt_toolkit==3.0.52
+pyzmq==27.1.0
+wcwidth==0.6.0
+zeroconf==0.148.0
