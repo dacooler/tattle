@@ -41,8 +41,8 @@ class Backend:
 
         await self.azonf.async_register_service(self.info)
 
-        listener = PeerListener(self.azonf, SERVICE_NAME, self)
-        self.browser = AsyncServiceBrowser(self.azonf.zeroconf, SERVICE_TYPE, listener)
+        self.listener = PeerListener(self.azonf, SERVICE_NAME, self)
+        self.browser = AsyncServiceBrowser(self.azonf.zeroconf, SERVICE_TYPE, self.listener)
 
 
     async def shutdown(self):
