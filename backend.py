@@ -11,7 +11,7 @@ from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
 
 
-SERVICE_TYPE = "tattle."
+SERVICE_TYPE = "_p2pchat._tcp.local."
 
 class Backend:
     def __init__(self, port):
