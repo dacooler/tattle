@@ -4,12 +4,15 @@ import asyncio
 import zmq
 import zmq.asyncio
 import json
+import asyncio
+import os
 
 from datetime import datetime, timezone
 
 from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
-
+if os.environ.get('OS', '') == 'Windows_NT':
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 SERVICE_TYPE = "_p2pchat._tcp.local."
 
