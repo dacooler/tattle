@@ -105,10 +105,15 @@ class Backend:
     async def receive_message(self, socket):
         while True:
             data = await socket.recv_json()
-            user = data["user"]
-            msg = data["msg"]
-            self.add_msg_to_file(data)
-
+            type = data["type"]
+            match type:
+                case "msg":
+                    self.add_msg_to_file(data)
+                case "sync":
+                    self.check_new_history(data)
+                case "sync_resp":
+                    pass
+            
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
 
@@ -132,10 +137,43 @@ class Backend:
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
             "group" : "",
-            "msg" : msg
+            "msg" : msg,
+            "type" : "msg"
         }
         self.add_msg_to_file(message)
         self.send_socket.send_json(message)
+
+    def broadcast_history(self):
+        with open('data.json', 'r') as f:
+                data = json.load(f)
+        message = {
+            "user" : self.username,
+            "time" : datetime.now(timezone.utc).isoformat(),
+            "group" : "",
+            "msg" : data,
+            "type" : "sync",
+            "ip" : self.ip
+        }
+        self.send_socket.send_json(message)
+
+    def check_new_history(self, new_data):
+        new_msgs = []
+        with open('data.json', 'r') as f:
+            data = json.load(f)
+        for msg in new_data:
+            if msg not in data:
+                new_msgs.append(msg)
+        self.send_history(new_msgs)
+    
+    def send_history(self, msgs):
+        for msg in msgs:
+            message = {
+                "user" : self.username,
+                "time" : datetime.now(timezone.utc).isoformat(),
+                "group" : "",
+                "msg" : msg,
+                "type" : "sync_resp"
+            }
 
 
 class PeerListener:
