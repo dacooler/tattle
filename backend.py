@@ -116,6 +116,7 @@ class Backend:
         socket = self.context.socket(zmq.SUB)
         socket.setsockopt_string(zmq.SUBSCRIBE, "")
         socket.connect(endpoint)
+        await asyncio.sleep(0.5)
 
         self.connected_endpoints.add(endpoint)
         self.receiving_sockets.append(socket)
