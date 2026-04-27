@@ -11,7 +11,7 @@ from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
 
 
-SERVICE_TYPE = "_p2pchat._tcp.local."
+SERVICE_TYPE = "tattle."
 
 class Backend:
     def __init__(self, port):
@@ -116,7 +116,6 @@ class Backend:
         socket = self.context.socket(zmq.SUB)
         socket.setsockopt_string(zmq.SUBSCRIBE, "")
         socket.connect(endpoint)
-        await asyncio.sleep(0.5)
 
         self.connected_endpoints.add(endpoint)
         self.receiving_sockets.append(socket)
@@ -167,5 +166,5 @@ class PeerListener:
         pass
 
     def remove_service(self, zc, service_type, name):
-        self.dialog(f"Service removed: {name}")
+        self.backend.dialog(f"Service removed: {name}")
 
