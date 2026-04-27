@@ -70,7 +70,7 @@ class Frontend:
             self.pane.vertical_scroll -= 1
 
     def dialog(self, msg):
-        self.dialogControl.text = msg
+        self.dialogControl.text += msg + "\r\n"
         self.app.invalidate()
 
     def getUsername(self):
