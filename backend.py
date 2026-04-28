@@ -166,7 +166,7 @@ class Backend:
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
             "group" : "",
-            "msg" : data["messeges"],
+            "msg" : data["messages"],
             "type" : "sync",
             "ip" : self.ip
         }
