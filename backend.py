@@ -55,6 +55,8 @@ class Backend:
         self.dialog("Waiting for updates")
         asyncio.create_task(self.receive_message(self.sync_socket))
 
+        self.broadcast_history()
+
 
     async def shutdown(self):
         await self.browser.async_cancel()
