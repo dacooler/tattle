@@ -173,6 +173,8 @@ class Backend:
         self.send_socket.send_json(message)
 
     def check_new_history(self, data):
+        if not data:
+            return
         new_msgs = self.find_new_data(data)
         self.send_history(new_msgs, data["ip"])
         self.merge_data(new_msgs)
