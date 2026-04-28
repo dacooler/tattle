@@ -206,7 +206,7 @@ class Backend:
         except:
             data = {"messages" : []}
         for msg in new_data:
-            if msg not in data:
+            if msg not in data["messages"]:
                 new_msgs.append(msg)
         return new_msgs
 
