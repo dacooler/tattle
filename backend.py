@@ -122,7 +122,7 @@ class Backend:
                     self.add_msg_to_file(data)
                 case "sync":
                     self.dialog("recieved sync data")
-                    self.check_new_history(data["msg"])
+                    self.check_new_history(data["msg"], data["ip"])
                 case "sync_resp":
                     self.dialog("recieved sync_response data")
                     self.find_new_data(data["msg"])
@@ -172,11 +172,11 @@ class Backend:
         }
         self.send_socket.send_json(message)
 
-    def check_new_history(self, data):
+    def check_new_history(self, data, ip):
         if not data:
             return
         new_msgs = self.find_new_data(data)
-        self.send_history(new_msgs, data["ip"])
+        self.send_history(new_msgs, ip)
         self.merge_data(new_msgs)
     
     def send_history(self, msgs, ip):
