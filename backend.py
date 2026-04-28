@@ -175,16 +175,29 @@ class Backend:
     def check_new_history(self, msgs, ip):
         if not msgs:
             return
-        new_msgs = self.find_new_data(msgs)
-        if (not new_msgs):
+        
+        try:
+            with open('data.json', 'r') as f:
+                data = json.load(f)
+        except:
+            data = {"messages" : []}
+        
+        new_msgs = self.find_new_data(msgs, data["messages"])
+        
+        others_new_msgs = self.find_new_data(data["messages"], msgs)
+        
+        if not others_new_msgs:
             self.dialog("No new messages found in sync data")
             return
         else:
-            self.dialog(f"Found {len(new_msgs)} new messages in sync data")
-        self.send_history(new_msgs, ip)
-        self.merge_data(new_msgs)
+            self.dialog(f"Found {len(others_new_msgs)} new messages in sync data")
+            self.send_history(others_new_msgs, ip)
+            
+        if new_msgs:
+            self.merge_data(new_msgs)
     
     def send_history(self, msgs, ip):
+        self.dialog("ELLO?")
         message = {
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
@@ -194,19 +207,15 @@ class Backend:
         }
         sync_resp_socket = self.context.socket(zmq.REQ)
         sync_resp_socket.connect(f"tcp://{ip}:4444")
+        self.dialog(f"Sending {len(msgs)} messages in sync response")
         sync_resp_socket.send_json(message)
         sync_resp_socket.close()
         
         
-    def find_new_data(self, new_data):
+    def find_new_data(self, new_data, old_data):
         new_msgs = []
-        try:
-            with open('data.json', 'r') as f:
-                data = json.load(f)
-        except:
-            data = {"messages" : []}
         for msg in new_data:
-            if msg not in data["messages"]:
+            if msg not in old_data:
                 new_msgs.append(msg)
         return new_msgs
 
