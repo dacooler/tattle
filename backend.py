@@ -172,10 +172,13 @@ class Backend:
         }
         self.send_socket.send_json(message)
 
-    def check_new_history(self, data, ip):
-        if not data:
+    def check_new_history(self, msgs, ip):
+        if not msgs:
             return
-        new_msgs = self.find_new_data(data)
+        new_msgs = self.find_new_data(msgs)
+        if (not new_msgs):
+            self.dialog("No new messages found in sync data")
+            return
         self.send_history(new_msgs, ip)
         self.merge_data(new_msgs)
     
