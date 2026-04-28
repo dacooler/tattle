@@ -121,7 +121,7 @@ class Backend:
                 case "msg":
                     self.add_msg_to_file(data)
                 case "sync":
-                    self.dialog("recieved sync data")
+                    self.dialog(f"recieved sync data ({len(data['msg'])} messages)")
                     self.check_new_history(data["msg"], data["ip"])
                 case "sync_resp":
                     self.dialog("recieved sync_response data")
@@ -166,7 +166,7 @@ class Backend:
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
             "group" : "",
-            "msg" : data,
+            "msg" : data["messges"],
             "type" : "sync",
             "ip" : self.ip
         }
@@ -179,6 +179,8 @@ class Backend:
         if (not new_msgs):
             self.dialog("No new messages found in sync data")
             return
+        else:
+            self.dialog(f"Found {len(new_msgs)} new messages in sync data")
         self.send_history(new_msgs, ip)
         self.merge_data(new_msgs)
     
