@@ -25,12 +25,13 @@ class Backend:
         self.send_socket.bind(f"tcp://*:{port}")
 
         self.receiving_sockets = []
-        self.connected_endpoints = set()
+        self.connected_endpoints = list()
 
         self.sync_socket = self.context.socket(zmq.REP)
         self.sync_socket.bind(f"tcp://*:4444")
         
         self.offset = None
+        self.time_sync_index = 0
 
 
 
@@ -56,6 +57,8 @@ class Backend:
 
         self.dialog("Waiting for updates")
         asyncio.create_task(self.receive_message(self.sync_socket))
+        
+        self.get_time_sync()
 
         await asyncio.sleep(3)
         self.broadcast_history()
@@ -129,12 +132,21 @@ class Backend:
                     self.dialog("recieved sync_response data")
                     new_msgs = self.find_new_data(data["msg"], self.load_history()["messages"])
                     self.merge_data(new_msgs)
-                case "time_sync":
-                    self.dialog("recieved time_sync data")
-                    self.get_time_sync()
-            
+                case "time_sync_req":
+                    self.dialog("recieved time_sync request data")
+                    self.reply_time_sync()
+                case "time_sync_resp":
+                    self.dialog("recieved time_sync response data")
+                    self.handle_time_sync_response(data)
+
     async def connect_to_peer(self, ip, port):
-        endpoint = f"tcp://{ip}:{port}"
+        endpoint = {
+            "ip" : ip,
+            "port" : port,
+            "url" : f"tcp://{ip}:{port}"
+        }
+        
+        url = endpoint["url"]
 
         # avoid connecting to self or reconnecting to the same endpoint
         if ip == self.ip or endpoint in self.connected_endpoints:
@@ -142,12 +154,12 @@ class Backend:
 
         socket = self.context.socket(zmq.SUB)
         socket.setsockopt_string(zmq.SUBSCRIBE, "")
-        socket.connect(endpoint)
+        socket.connect(url)
 
-        self.connected_endpoints.add(endpoint)
+        self.connected_endpoints.append(url)
         self.receiving_sockets.append(socket)
 
-        self.dialog(f"Connected to {endpoint}")
+        self.dialog(f"Connected to {url}")
         asyncio.create_task(self.receive_message(socket))
 
 
@@ -225,11 +237,44 @@ class Backend:
         if not self.receiving_sockets:
             self.offset = 0
             return
+        message = {
+            "user" : self.username,
+            "type" : "time_sync_req",
+        }
+        client = self.connected_endpoints[self.time_sync_index % len(self.connected_endpoints)]
+        ip = client["ip"]
         
         sync_resp_socket = self.context.socket(zmq.REQ)
         sync_resp_socket.connect(f"tcp://{ip}:4444")
         sync_resp_socket.send_json(message)
         sync_resp_socket.close()
+        
+    def reply_time_sync(self):
+        if self.offset is None:
+            time = "unsynced"
+        else:
+            time = (datetime.now(timezone.utc) + datetime.timedelta(seconds=self.offset)).isoformat()
+        message = {
+            "user" : self.username,
+            "time" : time,
+            "type" : "time_sync_resp",
+        }
+        sync_resp_socket = self.context.socket(zmq.REQ)
+        sync_resp_socket.connect(f"tcp://{ip}:4444")
+        sync_resp_socket.send_json(message)
+        sync_resp_socket.close()
+        
+    def handle_time_sync_response(self, data):
+        if data["time"] == "unsynced":
+            self.dialog(f"Peer {data['user']} is unsynced, cannot calculate time offset")
+            self.time_sync_index += 1
+            self.get_time_sync()
+            return
+        
+        peer_time = datetime.fromisoformat(data["time"])
+        local_time = datetime.now(timezone.utc)
+        self.offset = (peer_time - local_time).total_seconds()
+        self.dialog(f"Time offset set to {self.offset} seconds based on response from {data['user']}")
         
     def find_new_data(self, new_data, old_data):
         new_msgs = []
