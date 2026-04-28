@@ -163,11 +163,7 @@ class Backend:
         self.send_socket.send_json(message)
 
     def broadcast_history(self):
-        try:
-            with open('data.json', 'r') as f:
-                data = json.load(f)
-        except:
-            data = {"messages" : []}
+        data = self.load_history()
         message = {
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
@@ -179,8 +175,6 @@ class Backend:
         self.send_socket.send_json(message)
 
     def check_new_history(self, msgs, ip):
-        if not msgs:
-            return
         
         data = self.load_history() ["messages"]
         
