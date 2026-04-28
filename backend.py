@@ -122,10 +122,10 @@ class Backend:
                     self.add_msg_to_file(data)
                 case "sync":
                     self.dialog("recieved sync data")
-                    self.check_new_history(data)
+                    self.check_new_history(data["msg"])
                 case "sync_resp":
                     self.dialog("recieved sync_response data")
-                    self.find_new_data(data)
+                    self.find_new_data(data["msg"])
             
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
