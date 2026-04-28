@@ -96,6 +96,8 @@ class Backend:
         except: # If file wrong format or dont exist, create new
             data = {"messages" : []}
         
+        if msg in data:
+            return
         data["messages"].append(msg)
         data["messages"].sort(key=lambda msg: datetime.fromisoformat(msg["time"]))
 
