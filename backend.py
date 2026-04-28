@@ -156,8 +156,11 @@ class Backend:
         self.send_socket.send_json(message)
 
     def broadcast_history(self):
-        with open('data.json', 'r') as f:
+        try:
+            with open('data.json', 'r') as f:
                 data = json.load(f)
+        except:
+            data = {"messages" : []}
         message = {
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
