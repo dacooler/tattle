@@ -195,8 +195,11 @@ class Backend:
         
     def find_new_data(self, new_data):
         new_msgs = []
-        with open('data.json', 'r') as f:
-            data = json.load(f)
+        try:
+            with open('data.json', 'r') as f:
+                data = json.load(f)
+        except:
+            data = {"messages" : []}
         for msg in new_data:
             if msg not in data:
                 new_msgs.append(msg)
