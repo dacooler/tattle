@@ -98,7 +98,7 @@ class Backend:
             data = {"messages" : []}
         
         # Insert new message in correct place in list (sorted by time)
-        insort(data["messages"], msg, key=lambda msg: datetime.fromisoformat(msg["time"]))
+        insort(data["messages"], msg, key=lambda m: datetime.fromisoformat(m["time"]))
 
         # Write back to file 
         with open('data.json', 'w') as f:
