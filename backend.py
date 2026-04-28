@@ -171,11 +171,11 @@ class Backend:
         }
         self.send_socket.send_json(message)
 
-    def check_new_history(self, new_data):
-        new_msgs = self.find_new_data(new_data)
-        self.send_history(new_msgs)
+    def check_new_history(self, data):
+        new_msgs = self.find_new_data(data)
+        self.send_history(new_msgs, data["ip"])
     
-    def send_history(self, msgs):
+    def send_history(self, msgs, ip):
         message = {
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
@@ -183,7 +183,6 @@ class Backend:
             "msg" : msgs,
             "type" : "sync_resp",
         }
-        ip = msgs[0]["ip"]
         sync_resp_socket = self.context.socket(zmq.REQ)
         sync_resp_socket.connect(f"tcp://{ip}:4444")
         sync_resp_socket.send_json(message)
