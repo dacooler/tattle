@@ -27,6 +27,11 @@ class Backend:
         self.receiving_sockets = []
         self.connected_endpoints = set()
 
+        self.sync_socket = self.context.socket(zmq.REP)
+        self.send__socket.bind(f"tcp://*:4444")
+
+
+
 
     async def start(self):
         self.azonf = AsyncZeroconf()
@@ -46,6 +51,9 @@ class Backend:
 
         self.listener = PeerListener(self.azonf, SERVICE_NAME, self)
         self.browser = AsyncServiceBrowser(self.azonf.zeroconf, SERVICE_TYPE, self.listener)
+
+        self.dialog("Waiting for updates")
+        asyncio.create_task(self.receive_message(self.sync_socket))
 
 
     async def shutdown(self):
@@ -112,7 +120,7 @@ class Backend:
                 case "sync":
                     self.check_new_history(data)
                 case "sync_resp":
-                    pass
+                    self.merge_new_data(data)
             
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
@@ -157,23 +165,35 @@ class Backend:
         self.send_socket.send_json(message)
 
     def check_new_history(self, new_data):
+        new_msgs = self.merge_new_data(new_data)
+        self.send_history(new_msgs)
+    
+    def send_history(self, msgs):
+        message = {
+            "user" : self.username,
+            "time" : datetime.now(timezone.utc).isoformat(),
+            "group" : "",
+            "msg" : msgs,
+            "type" : "sync_resp",
+        }
+        ip = msgs[0]["ip"]
+        sync_resp_socket = self.context.socket(zmq.REQ)
+        sync_resp_socket.connect(f"tcp://{ip}:4444")
+        sync_resp_socket.send_json(message)
+        sync_resp_socket.close()
+        
+        
+    def merge_new_data(self, new_data):
         new_msgs = []
         with open('data.json', 'r') as f:
             data = json.load(f)
         for msg in new_data:
             if msg not in data:
                 new_msgs.append(msg)
-        self.send_history(new_msgs)
-    
-    def send_history(self, msgs):
-        for msg in msgs:
-            message = {
-                "user" : self.username,
-                "time" : datetime.now(timezone.utc).isoformat(),
-                "group" : "",
-                "msg" : msg,
-                "type" : "sync_resp"
-            }
+        with open('data.json', 'w') as f:
+            json.dump(data, f, indent=4)
+        self.updateMsgs()
+        return new_msgs
 
 
 class PeerListener:
