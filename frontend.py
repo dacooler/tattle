@@ -28,6 +28,7 @@ class Frontend:
         self.backend = backend
         self.text1 = FormattedTextControl(text="")
         self.dialogControl = FormattedTextControl(text="")
+        self.dialogScroll = ScrollablePane(content=Window(height=4, content=self.dialogControl))
         self.kb = KeyBindings()
         name = ""
 
@@ -36,7 +37,7 @@ class Frontend:
 
         self.pane = ScrollablePane(content=Window(content=self.text1))
         layoutmain = HSplit([ 
-                Window(height=4, content=self.dialogControl),
+                self.dialogScroll,
                 Window(height=1,char="-"),
                 self.pane,
                 Window(height=1,char="-"),
@@ -132,6 +133,15 @@ class Frontend:
         @self.kb.add("up")
         def scroll_up(event):
             self.scroll_up_one_step()
+
+        @self.kb.add("c-up")
+        def scroll_dia_up(event):
+            if self.dialogScroll.vertical_scroll > 0:
+                self.dialogScroll.vertical_scroll -= 1
+
+        @self.kb.add("c-down")
+        def scroll_dia_down(event):
+            self.dialogScroll.vertical_scroll += 1
 
         def mainInputHandler(buffer):
             self.backend.send_message(buffer.text)
