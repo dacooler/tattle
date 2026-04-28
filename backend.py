@@ -201,11 +201,8 @@ class Backend:
         return new_msgs
 
     def merge_data(self, data):
-        self.find_new_data(data)
-        # Write back to file 
-        with open('data.json', 'w') as f:
-            json.dump(data, f, indent=4)
-        self.updateMsgs()
+        for msg in data:
+            self.add_msg_to_file(msg)
 
 
 class PeerListener:
