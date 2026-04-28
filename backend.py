@@ -55,7 +55,7 @@ class Backend:
         self.dialog("Waiting for updates")
         asyncio.create_task(self.receive_message(self.sync_socket))
 
-        asyncio.sleep(3)
+        await asyncio.sleep(3)
         self.broadcast_history()
 
 
@@ -175,6 +175,7 @@ class Backend:
     def check_new_history(self, data):
         new_msgs = self.find_new_data(data)
         self.send_history(new_msgs, data["ip"])
+        self.merge_data(new_msgs)
     
     def send_history(self, msgs, ip):
         message = {
@@ -200,11 +201,8 @@ class Backend:
         return new_msgs
 
     def merge_data(self, data):
-        self.find_new_data(data)
-        # Write back to file 
-        with open('data.json', 'w') as f:
-            json.dump(data, f, indent=4)
-        self.updateMsgs()
+        for msg in data:
+            self.add_msg_to_file(msg)
 
 
 class PeerListener:
