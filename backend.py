@@ -29,6 +29,8 @@ class Backend:
 
         self.sync_socket = self.context.socket(zmq.REP)
         self.sync_socket.bind(f"tcp://*:4444")
+        
+        self.offset = None
 
 
 
@@ -127,6 +129,9 @@ class Backend:
                     self.dialog("recieved sync_response data")
                     new_msgs = self.find_new_data(data["msg"], self.load_history()["messages"])
                     self.merge_data(new_msgs)
+                case "time_sync":
+                    self.dialog("recieved time_sync data")
+                    self.get_time_sync()
             
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
@@ -215,7 +220,16 @@ class Backend:
         self.dialog(f"Sending {len(msgs)} messages in sync response")
         sync_resp_socket.send_json(message)
         sync_resp_socket.close()
+     
+    def get_time_sync(self):
+        if not self.receiving_sockets:
+            self.offset = 0
+            return
         
+        sync_resp_socket = self.context.socket(zmq.REQ)
+        sync_resp_socket.connect(f"tcp://{ip}:4444")
+        sync_resp_socket.send_json(message)
+        sync_resp_socket.close()
         
     def find_new_data(self, new_data, old_data):
         new_msgs = []
