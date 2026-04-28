@@ -28,7 +28,7 @@ class Backend:
         self.connected_endpoints = set()
 
         self.sync_socket = self.context.socket(zmq.REP)
-        self.send_socket.bind(f"tcp://*:4444")
+        self.sync_socket.bind(f"tcp://*:4444")
 
 
 
@@ -187,10 +187,10 @@ class Backend:
         others_new_msgs = self.find_new_data(data["messages"], msgs)
         
         if not others_new_msgs:
-            self.dialog("No new messages found in sync data")
+            self.dialog("No new messages found in sync data for other peer")
             return
         else:
-            self.dialog(f"Found {len(others_new_msgs)} new messages in sync data")
+            self.dialog(f"Found {len(others_new_msgs)} new messages in sync data for other peer, sending them back")
             self.send_history(others_new_msgs, ip)
             
         if new_msgs:
