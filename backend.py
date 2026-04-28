@@ -28,7 +28,7 @@ class Backend:
         self.connected_endpoints = set()
 
         self.sync_socket = self.context.socket(zmq.REP)
-        self.send__socket.bind(f"tcp://*:4444")
+        self.send_socket.bind(f"tcp://*:4444")
 
 
 
