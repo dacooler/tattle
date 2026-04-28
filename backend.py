@@ -31,6 +31,8 @@ class Backend:
         self.sync_socket.bind(f"tcp://*:4444")
 
 
+
+
     async def start(self):
         self.azonf = AsyncZeroconf()
         SERVICE_NAME = f"{self.username}.{SERVICE_TYPE}"
@@ -123,8 +125,7 @@ class Backend:
                     self.check_new_history(data["msg"], data["ip"])
                 case "sync_resp":
                     self.dialog("recieved sync_response data")
-                    new_data = self.find_new_data(data["msg"])
-                    self.merge_data(new_data)
+                    self.find_new_data(data["msg"], self.load_history()["messages"])
             
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
@@ -175,15 +176,11 @@ class Backend:
         if not msgs:
             return
         
-        try:
-            with open('data.json', 'r') as f:
-                data = json.load(f)
-        except:
-            data = {"messages" : []}
+        data = self.load_history()["messages"]
         
-        new_msgs = self.find_new_data(msgs, data["messages"])
+        new_msgs = self.find_new_data(msgs, data)
         
-        others_new_msgs = self.find_new_data(data["messages"], msgs)
+        others_new_msgs = self.find_new_data(data, msgs)
         
         if not others_new_msgs:
             self.dialog("No new messages found in sync data for other peer")
@@ -194,6 +191,14 @@ class Backend:
             
         if new_msgs:
             self.merge_data(new_msgs)
+            
+    def load_history(self):
+        try:
+            with open('data.json', 'r') as f:
+                data = json.load(f)
+        except:
+            data = {"messages" : []}
+        return data
     
     def send_history(self, msgs, ip):
         self.dialog("ELLO?")
