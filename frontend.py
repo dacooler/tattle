@@ -53,11 +53,15 @@ class Frontend:
         data = getJson()
         self.text1.text = ""
         text = ""
-        self.rows = 0
+        rows = 0
         for msg in data["messages"]:
             color = colors[ord(msg["user"][-1])%len(colors)]
-            text += "<" + color + ">" + msg["user"] + ": </" + color + ">" + msg["msg"] + "\n"
-            self.rows += 1
+            text += "[" + msg["time"][11:16] + "] "  + "<" + color + ">" + msg["user"] + ": </" + color + ">" + msg["msg"] + "\n"
+            for row in msg["msg"].split("\n"):
+                rows += 1
+        for i in range(rows - self.rows):
+            self.scroll_down_one_step()
+        self.rows = rows
         self.text1.text = HTML(text)
         self.app.invalidate()
 
@@ -70,7 +74,7 @@ class Frontend:
             self.pane.vertical_scroll -= 1
 
     def dialog(self, msg):
-        self.dialogControl.text += msg + "\r\n"
+        self.dialogControl.text += msg + "\n"
         self.app.invalidate()
 
     def getUsername(self):
