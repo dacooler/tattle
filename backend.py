@@ -122,7 +122,7 @@ class Backend:
                     self.check_new_history(data)
                 case "sync_resp":
                     self.dialog("recieved sync_response data")
-                    self.merge_new_data(data)
+                    self.find_new_data(data)
             
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
@@ -167,7 +167,7 @@ class Backend:
         self.send_socket.send_json(message)
 
     def check_new_history(self, new_data):
-        new_msgs = self.merge_new_data(new_data)
+        new_msgs = self.find_new_data(new_data)
         self.send_history(new_msgs)
     
     def send_history(self, msgs):
@@ -185,17 +185,21 @@ class Backend:
         sync_resp_socket.close()
         
         
-    def merge_new_data(self, new_data):
+    def find_new_data(self, new_data):
         new_msgs = []
         with open('data.json', 'r') as f:
             data = json.load(f)
         for msg in new_data:
             if msg not in data:
                 new_msgs.append(msg)
+        return new_msgs
+
+    def merge_data(self, data):
+        self.find_new_data(data)
+        # Write back to file 
         with open('data.json', 'w') as f:
             json.dump(data, f, indent=4)
         self.updateMsgs()
-        return new_msgs
 
 
 class PeerListener:
