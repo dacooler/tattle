@@ -2,4 +2,4 @@ Pipfile
 Pipfile.lock
 data.json
 __pycache__/
-
+venv/

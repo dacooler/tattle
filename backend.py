@@ -4,12 +4,15 @@ import asyncio
 import zmq
 import zmq.asyncio
 import json
+import asyncio
+import os
 
 from datetime import datetime, timezone
 
 from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser
-
+if os.environ.get('OS', '') == 'Windows_NT':
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 SERVICE_TYPE = "_p2pchat._tcp.local."
 
@@ -23,6 +26,11 @@ class Backend:
 
         self.receiving_sockets = []
         self.connected_endpoints = set()
+
+        self.sync_socket = self.context.socket(zmq.REP)
+        self.send_socket.bind(f"tcp://*:4444")
+
+
 
 
     async def start(self):
@@ -43,6 +51,12 @@ class Backend:
 
         self.listener = PeerListener(self.azonf, SERVICE_NAME, self)
         self.browser = AsyncServiceBrowser(self.azonf.zeroconf, SERVICE_TYPE, self.listener)
+
+        self.dialog("Waiting for updates")
+        asyncio.create_task(self.receive_message(self.sync_socket))
+
+        asyncio.sleep(3)
+        self.broadcast_history()
 
 
     async def shutdown(self):
@@ -102,10 +116,17 @@ class Backend:
     async def receive_message(self, socket):
         while True:
             data = await socket.recv_json()
-            user = data["user"]
-            msg = data["msg"]
-            self.add_msg_to_file(data)
-
+            type = data["type"]
+            match type:
+                case "msg":
+                    self.add_msg_to_file(data)
+                case "sync":
+                    self.dialog("recieved sync data")
+                    self.check_new_history(data)
+                case "sync_resp":
+                    self.dialog("recieved sync_response data")
+                    self.find_new_data(data)
+            
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
 
@@ -129,10 +150,61 @@ class Backend:
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
             "group" : "",
-            "msg" : msg
+            "msg" : msg,
+            "type" : "msg"
         }
         self.add_msg_to_file(message)
         self.send_socket.send_json(message)
+
+    def broadcast_history(self):
+        try:
+            with open('data.json', 'r') as f:
+                data = json.load(f)
+        except:
+            data = {"messages" : []}
+        message = {
+            "user" : self.username,
+            "time" : datetime.now(timezone.utc).isoformat(),
+            "group" : "",
+            "msg" : data,
+            "type" : "sync",
+            "ip" : self.ip
+        }
+        self.send_socket.send_json(message)
+
+    def check_new_history(self, data):
+        new_msgs = self.find_new_data(data)
+        self.send_history(new_msgs, data["ip"])
+    
+    def send_history(self, msgs, ip):
+        message = {
+            "user" : self.username,
+            "time" : datetime.now(timezone.utc).isoformat(),
+            "group" : "",
+            "msg" : msgs,
+            "type" : "sync_resp",
+        }
+        sync_resp_socket = self.context.socket(zmq.REQ)
+        sync_resp_socket.connect(f"tcp://{ip}:4444")
+        sync_resp_socket.send_json(message)
+        sync_resp_socket.close()
+        
+        
+    def find_new_data(self, new_data):
+        new_msgs = []
+        with open('data.json', 'r') as f:
+            data = json.load(f)
+        for msg in new_data:
+            if msg not in data:
+                new_msgs.append(msg)
+        return new_msgs
+
+    def merge_data(self, data):
+        self.find_new_data(data)
+        # Write back to file 
+        with open('data.json', 'w') as f:
+            json.dump(data, f, indent=4)
+        self.updateMsgs()
 
 
 class PeerListener:
