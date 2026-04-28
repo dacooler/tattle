@@ -125,7 +125,7 @@ class Backend:
                     self.check_new_history(data["msg"], data["ip"])
                 case "sync_resp":
                     self.dialog("recieved sync_response data")
-                    self.find_new_data(data["msg"])
+                    self.find_new_data(data["msg"], self.load_history())
             
     async def connect_to_peer(self, ip, port):
         endpoint = f"tcp://{ip}:{port}"
@@ -176,11 +176,7 @@ class Backend:
         if not msgs:
             return
         
-        try:
-            with open('data.json', 'r') as f:
-                data = json.load(f)
-        except:
-            data = {"messages" : []}
+        data = self.load_history()
         
         new_msgs = self.find_new_data(msgs, data["messages"])
         
@@ -195,6 +191,14 @@ class Backend:
             
         if new_msgs:
             self.merge_data(new_msgs)
+            
+    def load_history(self):
+        try:
+            with open('data.json', 'r') as f:
+                data = json.load(f)
+        except:
+            data = {"messages" : []}
+        return data
     
     def send_history(self, msgs, ip):
         self.dialog("ELLO?")
