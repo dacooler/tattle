@@ -262,7 +262,7 @@ class Backend:
             "time" : time,
             "type" : "time_sync_resp",
         }
-        self.sync_socket.send(message)
+        self.sync_socket.send_json(message)
 
         
     def handle_time_sync_response(self, data):
