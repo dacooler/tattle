@@ -244,7 +244,6 @@ class Backend:
         sync_resp_socket.close()
      
     def get_time_sync(self):
-        self.since_started = self.startTime - datetime.now(timezone.utc)
         if not self.receiving_sockets:
             self.offset = 0
             self.dialog("no other clients")
@@ -252,10 +251,10 @@ class Backend:
         message = {
             "user" : self.username,
             "type" : "time_sync_req",
-            "since_started" : self.since_started.isoformat()}
+            "since_started" : self.startTime}
         if(self.time_sync_index > len(self.connected_endpoints)):
             for ranking in self.otherRankings:
-                if self.since_started < ranking:
+                if self.startTime < ranking:
                     self.offset = 0
                     self.dialog("Me have highest ranking")
 
