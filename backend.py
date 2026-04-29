@@ -40,7 +40,7 @@ class Backend:
         self.azonf = AsyncZeroconf()
         SERVICE_NAME = f"{self.username}.{SERVICE_TYPE}"
         self.ip = self.get_local_ip()
-        self.startTime = datetime.now()
+        self.startTime = datetime.now(timezone.utc)
         self.otherRankings = []
 
         self.info = ServiceInfo(
