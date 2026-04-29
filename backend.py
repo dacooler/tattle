@@ -59,7 +59,9 @@ class Backend:
         asyncio.create_task(self.receive_message(self.sync_socket))
         
 
-        await asyncio.sleep(3)
+        while (len(self.connected_endpoints) == 0):
+            await asyncio.sleep(0.1)
+        
         self.get_time_sync()
         self.broadcast_history()
 
