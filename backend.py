@@ -55,17 +55,21 @@ class Backend:
         self.listener = PeerListener(self.azonf, SERVICE_NAME, self)
         self.browser = AsyncServiceBrowser(self.azonf.zeroconf, SERVICE_TYPE, self.listener)
 
-        self.dialog("Waiting for updates")
+        self.dialog("Listening for history sync responses")
         asyncio.create_task(self.receive_message(self.sync_socket))
         
+        self.dialog("Looking for peers")
+        asyncio.create_task(self.wait_for_peers())
 
-        limit = 0
-        while (len(self.connected_endpoints) == 0 and limit < 50):
-            limit+=1
+
+
+    async def wait_for_peers(self):
+        while (len(self.connected_endpoints) == 0):
             await asyncio.sleep(0.1)
-        
-        self.get_time_sync()
+            
+        self.dialog(f"Connected to {len(self.connected_endpoints)} peer(s)")    
         self.broadcast_history()
+        self.get_time_sync()
 
 
     async def shutdown(self):
