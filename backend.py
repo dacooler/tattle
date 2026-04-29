@@ -251,7 +251,7 @@ class Backend:
         sync_resp_socket = self.context.socket(zmq.REQ)
         sync_resp_socket.connect(f"tcp://{ip}:4444")
         sync_resp_socket.send_json(message)
-        sync_resp_socket.close()
+        asyncio.create_task(self.receive_message(sync_resp_socket))
         
     def reply_time_sync(self):
         if self.offset is None:
