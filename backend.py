@@ -251,7 +251,7 @@ class Backend:
         message = {
             "user" : self.username,
             "type" : "time_sync_req",
-            "since_started" : self.startTime}
+            "since_started" : self.startTime.isoformat()}
         if(self.time_sync_index > len(self.connected_endpoints)):
             for ranking in self.otherRankings:
                 if self.startTime < ranking:
