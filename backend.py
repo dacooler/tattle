@@ -58,9 +58,9 @@ class Backend:
         self.dialog("Waiting for updates")
         asyncio.create_task(self.receive_message(self.sync_socket))
         
-        self.get_time_sync()
 
         await asyncio.sleep(3)
+        self.get_time_sync()
         self.broadcast_history()
 
 
