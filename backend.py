@@ -264,6 +264,7 @@ class Backend:
         
         sync_resp_socket = self.context.socket(zmq.REQ)
         sync_resp_socket.connect(f"tcp://{ip}:4444")
+        self.timeSyncSent = datetime.now()
         sync_resp_socket.send_json(message)
         asyncio.create_task(self.receive_message(sync_resp_socket))
         
@@ -290,9 +291,10 @@ class Backend:
             return
 
         
+        rtt = datetime.now - self.timeSyncSent 
         peer_time = datetime.fromisoformat(data["time"])
         local_time = datetime.now(timezone.utc)
-        self.offset = (peer_time - local_time).total_seconds()
+        self.offset = ((peer_time - local_time) - rtt / 2).total_seconds()
         self.dialog(f"Time offset set to {self.offset} seconds based on response from {data['user']}")
         
     def find_new_data(self, new_data, old_data):
