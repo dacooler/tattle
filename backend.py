@@ -238,6 +238,7 @@ class Backend:
     def get_time_sync(self):
         if not self.receiving_sockets:
             self.offset = 0
+            self.dialog("no other clients")
             return
         message = {
             "user" : self.username,
