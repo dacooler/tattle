@@ -28,7 +28,7 @@ class Frontend:
         self.backend = backend
         self.text1 = FormattedTextControl(text="")
         self.dialogControl = FormattedTextControl(text="")
-        self.dialogScroll = ScrollablePane(content=Window(height=4, content=self.dialogControl))
+        self.dialogScroll = ScrollablePane(height=4, content=Window(content=self.dialogControl))
         self.kb = KeyBindings()
         name = ""
 
@@ -53,6 +53,7 @@ class Frontend:
         colors = ["ansired", "ansiblue", "yellow", "green", "brown", "cyan", "pink", "limegreen", "purple"]
         data = getJson()
         self.text1.text = ""
+        self.dialog("WELCOME TO TATTLE")
         text = ""
         rows = 0
         for msg in data["messages"]:
