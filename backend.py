@@ -264,7 +264,7 @@ class Backend:
             "type" : "time_sync_resp",
         }
         self.sync_socket.send_json(message)
-        dialog("sent tiem sync data")
+        self.dialog("sent tiem sync data")
 
         
     def handle_time_sync_response(self, data):
