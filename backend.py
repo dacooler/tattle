@@ -60,7 +60,7 @@ class Backend:
         
 
         limit = 0
-        while (len(self.connected_endpoints) == 0 or limit > 50):
+        while (len(self.connected_endpoints) == 0 and limit < 50):
             limit+=1
             await asyncio.sleep(0.1)
         
