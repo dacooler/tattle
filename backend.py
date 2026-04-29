@@ -259,10 +259,8 @@ class Backend:
             "time" : time,
             "type" : "time_sync_resp",
         }
-        sync_resp_socket = self.context.socket(zmq.REQ)
-        sync_resp_socket.connect(f"tcp://{ip}:4444")
-        sync_resp_socket.send_json(message)
-        sync_resp_socket.close()
+        self.sync_socket.send(message)
+
         
     def handle_time_sync_response(self, data):
         if data["time"] == "unsynced":
