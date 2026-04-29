@@ -41,6 +41,7 @@ class Backend:
         SERVICE_NAME = f"{self.username}.{SERVICE_TYPE}"
         self.ip = self.get_local_ip()
         self.startTime = datetime.now()
+        self.otherRankings = []
 
         self.info = ServiceInfo(
             SERVICE_TYPE,
@@ -243,6 +244,7 @@ class Backend:
         sync_resp_socket.close()
      
     def get_time_sync(self):
+        self.since_started = self.startTime - datetime.now(timezone.utc)
         if not self.receiving_sockets:
             self.offset = 0
             self.dialog("no other clients")
@@ -250,8 +252,13 @@ class Backend:
         message = {
             "user" : self.username,
             "type" : "time_sync_req",
-            "since_started" : timedelta(self.startTime)
-        }
+            "since_started" : self.since_started}
+        if(self.time_sync_index > len(self.connected_endpoints)):
+            for ranking in self.otherRankings:
+                if self.since_started < ranking:
+                    self.offset = 0
+                    self.dialog("Me have highest ranking")
+
         client = self.connected_endpoints[self.time_sync_index % len(self.connected_endpoints)]
         ip = client["ip"]
         
@@ -275,11 +282,13 @@ class Backend:
 
         
     def handle_time_sync_response(self, data):
+        self.otherRankings.append(datetime.fromisoformat(data["since_started"]))
         if data["time"] == "unsynced":
             self.dialog(f"Peer {data['user']} is unsynced, cannot calculate time offset")
             self.time_sync_index += 1
             self.get_time_sync()
             return
+
         
         peer_time = datetime.fromisoformat(data["time"])
         local_time = datetime.now(timezone.utc)
