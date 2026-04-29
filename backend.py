@@ -59,7 +59,9 @@ class Backend:
         asyncio.create_task(self.receive_message(self.sync_socket))
         
 
-        while (len(self.connected_endpoints) == 0):
+        limit = 0
+        while (len(self.connected_endpoints) == 0 or limit > 50):
+            limit++
             await asyncio.sleep(0.1)
         
         self.get_time_sync()
