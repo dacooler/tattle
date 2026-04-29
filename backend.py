@@ -257,6 +257,7 @@ class Backend:
                 if self.startTime < ranking:
                     self.offset = 0
                     self.dialog("Me have highest ranking")
+                    return
 
         client = self.connected_endpoints[self.time_sync_index % len(self.connected_endpoints)]
         ip = client["ip"]
