@@ -144,7 +144,7 @@ class Backend:
                     self.merge_data(new_msgs)
                 case "time_sync_req":
                     self.dialog("recieved time_sync request data")
-                    self.reply_time_sync()
+                    self.reply_time_sync(data)
                 case "time_sync_resp":
                     self.dialog("recieved time_sync response data")
                     self.handle_time_sync_response(data)
@@ -266,7 +266,8 @@ class Backend:
         sync_resp_socket.send_json(message)
         asyncio.create_task(self.receive_message(sync_resp_socket))
         
-    def reply_time_sync(self):
+    def reply_time_sync(self, data):
+        self.otherRankings.append(datetime.fromisoformat(data["since_started"]))
         if self.offset is None:
             time = "unsynced"
         else:
@@ -281,7 +282,6 @@ class Backend:
 
         
     def handle_time_sync_response(self, data):
-        self.otherRankings.append(datetime.fromisoformat(data["since_started"]))
         if data["time"] == "unsynced":
             self.dialog(f"Peer {data['user']} is unsynced, cannot calculate time offset")
             self.time_sync_index += 1
