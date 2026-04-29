@@ -291,7 +291,7 @@ class Backend:
             return
 
         
-        rtt = datetime.now - self.timeSyncSent 
+        rtt = datetime.now() - self.timeSyncSent 
         peer_time = datetime.fromisoformat(data["time"])
         local_time = datetime.now(timezone.utc)
         self.offset = ((peer_time - local_time) - rtt / 2).total_seconds()
