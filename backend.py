@@ -25,7 +25,7 @@ class Backend:
         self.send_socket.bind(f"tcp://*:{port}")
 
         self.receiving_sockets = []
-        self.connected_endpoints = list()
+        self.connected_endpoints = [] 
 
         self.sync_socket = self.context.socket(zmq.REP)
         self.sync_socket.bind(f"tcp://*:4444")
