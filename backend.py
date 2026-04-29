@@ -156,7 +156,7 @@ class Backend:
         socket.setsockopt_string(zmq.SUBSCRIBE, "")
         socket.connect(url)
 
-        self.connected_endpoints.append(url)
+        self.connected_endpoints.append(endpoint)
         self.receiving_sockets.append(socket)
 
         self.dialog(f"Connected to {url}")
@@ -242,6 +242,7 @@ class Backend:
             "type" : "time_sync_req",
         }
         client = self.connected_endpoints[self.time_sync_index % len(self.connected_endpoints)]
+        print(client)
         ip = client["ip"]
         
         sync_resp_socket = self.context.socket(zmq.REQ)
