@@ -40,6 +40,7 @@ class Backend:
         self.azonf = AsyncZeroconf()
         SERVICE_NAME = f"{self.username}.{SERVICE_TYPE}"
         self.ip = self.get_local_ip()
+        self.startTime = datetime.now()
 
         self.info = ServiceInfo(
             SERVICE_TYPE,
@@ -245,6 +246,7 @@ class Backend:
         message = {
             "user" : self.username,
             "type" : "time_sync_req",
+            "since_started" : timedelta(self.startTime)
         }
         client = self.connected_endpoints[self.time_sync_index % len(self.connected_endpoints)]
         ip = client["ip"]
@@ -258,7 +260,7 @@ class Backend:
         if self.offset is None:
             time = "unsynced"
         else:
-            time = (datetime.now(timezone.utc) + datetime.timedelta(seconds=self.offset)).isoformat()
+            time = (datetime.now(timezone.utc) + timedelta(seconds=self.offset)).isoformat()
         message = {
             "user" : self.username,
             "time" : time,
