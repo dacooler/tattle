@@ -245,7 +245,6 @@ class Backend:
             "type" : "time_sync_req",
         }
         client = self.connected_endpoints[self.time_sync_index % len(self.connected_endpoints)]
-        print(client)
         ip = client["ip"]
         
         sync_resp_socket = self.context.socket(zmq.REQ)
