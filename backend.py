@@ -139,7 +139,6 @@ class Backend:
                     self.dialog("recieved sync_response data")
                     new_msgs = self.find_new_data(data["msg"], self.load_history()["messages"])
                     self.merge_data(new_msgs)
-                    return
                 case "time_sync_req":
                     self.dialog("recieved time_sync request data")
                     self.reply_time_sync(data)
