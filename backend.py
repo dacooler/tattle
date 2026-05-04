@@ -204,7 +204,6 @@ class Backend:
         
         if not others_new_msgs:
             self.dialog("No new messages found in sync data for other peer")
-            return
         else:
             self.dialog(f"Found {len(others_new_msgs)} new messages in sync data for other peer, sending them back")
             self.send_history(others_new_msgs, ip)
@@ -236,10 +235,6 @@ class Backend:
         sync_resp_socket.close()
      
     def get_time_sync(self):
-        if not self.receiving_sockets:
-            self.offset = 0
-            self.dialog("no other clients")
-            return
         message = {
             "user" : self.username,
             "type" : "time_sync_req",
