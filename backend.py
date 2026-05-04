@@ -139,12 +139,15 @@ class Backend:
                     self.dialog("recieved sync_response data")
                     new_msgs = self.find_new_data(data["msg"], self.load_history()["messages"])
                     self.merge_data(new_msgs)
+                    return
                 case "time_sync_req":
                     self.dialog("recieved time_sync request data")
                     self.reply_time_sync(data)
                 case "time_sync_resp":
                     self.dialog("recieved time_sync response data")
+                    socket.close() # close the sync response socket after receiving the response
                     self.handle_time_sync_response(data)
+                    return
 
     async def connect_to_peer(self, ip, port):
         endpoint = {
@@ -253,11 +256,11 @@ class Backend:
         client = self.connected_endpoints[self.time_sync_index % len(self.connected_endpoints)]
         ip = client["ip"]
         
-        sync_resp_socket = self.context.socket(zmq.REQ)
-        sync_resp_socket.connect(f"tcp://{ip}:4444")
+        self.sync_resp_socket = self.context.socket(zmq.REQ)
+        self.sync_resp_socket.connect(f"tcp://{ip}:4444")
         self.timeSyncSent = datetime.now()
-        sync_resp_socket.send_json(message)
-        asyncio.create_task(self.receive_message(sync_resp_socket))
+        self.sync_resp_socket.send_json(message)
+        asyncio.create_task(self.receive_message(self.sync_resp_socket))
         
     def reply_time_sync(self, data):
         self.otherRankings.append(datetime.fromisoformat(data["since_started"]))
