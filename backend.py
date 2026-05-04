@@ -176,7 +176,7 @@ class Backend:
     def send_message(self, msg):
         message = {
             "user" : self.username,
-            "time" : datetime.now(timezone.utc).isoformat(),
+            "time" : (datetime.now(timezone.utc) + timedelta(seconds=self.offset)).isoformat(),
             "group" : "",
             "msg" : msg,
             "type" : "msg"
