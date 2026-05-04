@@ -70,7 +70,7 @@ class Backend:
             await asyncio.sleep(0.1)
             
         self.dialog(f"Connected to {len(self.connected_endpoints)} peer(s)")    
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(1.0)
         self.broadcast_history()
         self.get_time_sync()
 
