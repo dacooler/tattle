@@ -6,6 +6,7 @@ import zmq.asyncio
 import json
 import asyncio
 import os
+import time as toodeloo
 
 from datetime import datetime, timezone, timedelta
 
@@ -169,12 +170,12 @@ class Backend:
         asyncio.create_task(self.receive_message(socket))
 
 
-    async def send_message(self, msg):
+    def send_message(self, msg):
         if not self.receiving_sockets and self.offset is None:
             msg_time = datetime.now(timezone.utc).isoformat()
         else:
             while self.offset is None:
-                await asyncio.sleep(0.1)
+                toodeloo.sleep(0.1)
             msg_time = (datetime.now(timezone.utc) + timedelta(seconds=self.offset)).isoformat()
         message = {
             "user" : self.username,
