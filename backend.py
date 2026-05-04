@@ -102,12 +102,7 @@ class Backend:
         await self.connect_to_peer(ip, self.port)
                     
     def add_msg_to_file(self, msg):
-        # Read and change saved messages
-        try:
-            with open('data.json', 'r') as f:
-                data = json.load(f)
-        except: # If file wrong format or dont exist, create new
-            data = {"messages" : []}
+        data = self.load_history()
         
         data["messages"].append(msg)
         data["messages"].sort(key=lambda msg: datetime.fromisoformat(msg["time"]))
@@ -185,11 +180,7 @@ class Backend:
         self.send_socket.send_json(message)
 
     def broadcast_history(self):
-        try:
-            with open('data.json', 'r') as f:
-                data = json.load(f)
-        except:
-            data = {"messages" : []}
+        data = self.load_history()
         message = {
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
@@ -200,10 +191,7 @@ class Backend:
         }
         self.send_socket.send_json(message)
 
-    def check_new_history(self, msgs, ip):
-        if not msgs:
-            return
-        
+    def check_new_history(self, msgs, ip):        
         data = self.load_history() ["messages"]
         
         new_msgs = self.find_new_data(msgs, data)
