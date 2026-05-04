@@ -169,6 +169,8 @@ class Backend:
 
 
     def send_message(self, msg):
+        if not self.receiving_sockets and self.offset is None:
+            self.offset = 0
         message = {
             "user" : self.username,
             "time" : (datetime.now(timezone.utc) + timedelta(seconds=self.offset)).isoformat(),
