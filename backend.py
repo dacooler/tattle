@@ -227,7 +227,6 @@ class Backend:
         return data
     
     def send_history(self, msgs, ip):
-        self.dialog("ELLO?")
         message = {
             "user" : self.username,
             "time" : datetime.now(timezone.utc).isoformat(),
@@ -240,7 +239,7 @@ class Backend:
         self.dialog(f"Sending {len(msgs)} messages in sync response")
         sync_resp_socket.send_json(message)
         sync_resp_socket.close()
-     
+    
     def get_time_sync(self):
         message = {
             "user" : self.username,
