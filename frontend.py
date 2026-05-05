@@ -53,7 +53,6 @@ class Frontend:
         colors = ["ansired", "ansiblue", "yellow", "green", "brown", "cyan", "pink", "limegreen", "purple"]
         data = getJson()
         self.text1.text = ""
-        self.dialog("WELCOME TO TATTLE")
         text = ""
         rows = 0
         for msg in data["messages"]:
@@ -118,7 +117,7 @@ class Frontend:
         self.root_container.floats.append(Float(content=dialog))
 
     async def start(self):
-
+        self.dialog("WELCOME TO TATTLE")
         @self.kb.add("c-c")
         def exit_(event):
             event.app.exit()
