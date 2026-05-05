@@ -122,10 +122,6 @@ class Frontend:
         def exit_(event):
             event.app.exit()
 
-        @self.kb.add("!")
-        def get_other_ip_(event):
-            self.get_other_ip()
-
         @self.kb.add("down")
         def scroll_down(event):
             self.scroll_down_one_step()
