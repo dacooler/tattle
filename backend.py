@@ -245,11 +245,11 @@ class Backend:
             "type" : "time_sync_req",
             "since_started" : self.startTime.isoformat()}
         if(self.time_sync_index > len(self.connected_endpoints)):
-            for ranking in self.otherRankings:
-                if self.startTime < ranking:
-                    self.offset = 0
-                    self.dialog("Me have highest ranking")
-                    return
+            highest_ranking = min(self.otherRankings)
+            if self.startTime < highest_ranking:
+                self.offset = 0
+                self.dialog("Me have highest ranking")
+                return
 
         client = self.connected_endpoints[self.time_sync_index % len(self.connected_endpoints)]
         ip = client["ip"]
