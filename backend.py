@@ -244,7 +244,7 @@ class Backend:
             "user" : self.username,
             "type" : "time_sync_req",
             "since_started" : self.startTime.isoformat()}
-        if(self.time_sync_index > len(self.connected_endpoints) and self.connected_endpoints is not None):
+        if self.time_sync_index > len(self.connected_endpoints) and not self.connected_endpoints:
             highest_ranking = min(self.otherRankings)
             if self.startTime < highest_ranking:
                 self.offset = 0
@@ -326,7 +326,7 @@ class PeerListener:
         # self.backend.dialog(info.properties["user"])
         ip = addresses[0]
         port = info.port
-        # username = info.properties["user"]  
+        # username = info.properties["user"]    
 
         await self.backend.connect_to_peer(ip, port, "")
 
