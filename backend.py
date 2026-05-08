@@ -172,12 +172,13 @@ class Backend:
         asyncio.create_task(self.receive_message(socket))
 
 
-    def send_message(self, msg):
+
+    async def send_message(self, msg):
         if not self.receiving_sockets and self.offset is None:
             msg_time = datetime.now(timezone.utc).isoformat()
         else:
             while self.offset is None:
-                toodeloo.sleep(0.1)
+                await asyncio.sleep(0.1)
             msg_time = (datetime.now(timezone.utc) + timedelta(seconds=self.offset)).isoformat()
         message = {
             "user" : self.username,

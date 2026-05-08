@@ -140,7 +140,7 @@ class Frontend:
             self.dialogScroll.vertical_scroll += 1
 
         def mainInputHandler(buffer):
-            self.backend.send_message(buffer.text)
+            asyncio.create_task(self.backend.send_message(buffer.text))
             self.updateMsgs()
 
         self.buffer1.accept_handler = mainInputHandler
