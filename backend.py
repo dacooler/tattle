@@ -245,9 +245,7 @@ class Backend:
             "user" : self.username,
             "type" : "time_sync_req",
             "since_started" : self.startTime.isoformat()}
-        if self.time_sync_index > len(self.connected_endpoints):
-            if len(self.otherRankings) <= 0:
-                return
+        if self.otherRankings and self.time_sync_index > len(self.connected_endpoints):
             highest_ranking = min(self.otherRankings)
             if self.startTime < highest_ranking:
                 self.offset = 0
