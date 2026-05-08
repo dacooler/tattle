@@ -323,13 +323,13 @@ class PeerListener:
         addresses = info.parsed_addresses()
         if not addresses:
             return
-
-        # self.backend.dialog(info.properties["user"])
+        
         ip = addresses[0]
         port = info.port
-        # username = info.properties["user"]    
+        username = info.properties[b"user"].decode("utf-8")
+        
 
-        await self.backend.connect_to_peer(ip, port, "")
+        await self.backend.connect_to_peer(ip, port, username)
 
     def update_service(self, zc, service_type, name):
         pass
