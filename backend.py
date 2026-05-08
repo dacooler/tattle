@@ -101,7 +101,7 @@ class Backend:
         # ip = ip_port[:split_index]
         # port = ip_port[split_index+1:]
         # print("ip: " + ip + " port: " + port)
-        await self.connect_to_peer(ip, self.port)
+        await self.connect_to_peer(ip, self.port, "")
                     
     def add_msg_to_file(self, msg):
         data = self.load_history()
@@ -148,7 +148,7 @@ class Backend:
                     self.handle_time_sync_response(data)
                     return
 
-    async def connect_to_peer(self, ip, port):
+    async def connect_to_peer(self, ip, port, username):
         endpoint = {
             "ip" : ip,
             "port" : port,
@@ -168,7 +168,7 @@ class Backend:
         self.connected_endpoints.append(endpoint)
         self.receiving_sockets.append(socket)
 
-        self.dialog(f"Connected to {url}")
+        self.dialog(f"Connected to: {username} ({url})")
         asyncio.create_task(self.receive_message(socket))
 
 
@@ -323,10 +323,12 @@ class PeerListener:
         if not addresses:
             return
 
+        # self.backend.dialog(info.properties["user"])
         ip = addresses[0]
         port = info.port
+        # username = info.properties["user"]  
 
-        await self.backend.connect_to_peer(ip, port)
+        await self.backend.connect_to_peer(ip, port, "")
 
     def update_service(self, zc, service_type, name):
         pass
